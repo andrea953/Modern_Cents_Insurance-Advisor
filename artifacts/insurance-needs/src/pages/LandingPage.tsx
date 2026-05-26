@@ -53,7 +53,7 @@ export function LandingPage() {
         <section className="max-w-5xl mx-auto px-6 pb-24">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[
-              { icon: Shield, title: "Life coverage gap", body: "Capital needs minus existing assets and policies — per spouse." },
+              { icon: Shield, title: "Life coverage gap", body: "Capital needs minus existing assets and policies, in one number." },
               { icon: TrendingUp, title: "Disability & CI", body: "Monthly income protection and critical illness lump-sum recommendations." },
               { icon: FileText, title: "Save per client", body: "Sign in with Google to keep every analysis organized in one place." },
             ].map(({ icon: Icon, title, body }) => (

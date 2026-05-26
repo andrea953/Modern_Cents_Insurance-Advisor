@@ -25,11 +25,6 @@ export const calculatorSchema = z.object({
   smokerStatus: z.boolean(),
 
   // 2. Family & Dependents
-  hasSpouse: z.boolean(),
-  spouseName: z.string(),
-  spouseAge: z.coerce.number().min(18).max(100),
-  spouseIncome: z.coerce.number().min(0),
-  spouseRetirementAge: z.coerce.number().min(50).max(80),
   children: z.array(childSchema),
 
   // 3. Income
@@ -53,7 +48,6 @@ export const calculatorSchema = z.object({
 
   // 6. Existing Coverage
   clientLifeInsurance: z.coerce.number().min(0),
-  spouseLifeInsurance: z.coerce.number().min(0),
   clientDisabilityMonthly: z.coerce.number().min(0),
   clientCriticalIllness: z.coerce.number().min(0),
 
@@ -119,22 +113,15 @@ export function coerceCalculatorData(raw: unknown): CalculatorData {
 }
 
 export const defaultValues: CalculatorData = {
-  clientName: "Alex",
+  clientName: "",
   clientAge: 35,
   gender: "other",
-  maritalStatus: "married",
+  maritalStatus: "single",
   province: "ON",
   retirementAge: 65,
   smokerStatus: false,
-  
-  hasSpouse: true,
-  spouseName: "Sam",
-  spouseAge: 34,
-  spouseIncome: 75000,
-  spouseRetirementAge: 65,
-  children: [
-    { id: "1", name: "Jordan", age: 5, independenceAge: 22 }
-  ],
+
+  children: [],
 
   clientIncome: 95000,
   otherIncome: 0,
@@ -155,7 +142,6 @@ export const defaultValues: CalculatorData = {
   finalExpenses: 25000,
 
   clientLifeInsurance: 100000,
-  spouseLifeInsurance: 50000,
   clientDisabilityMonthly: 0,
   clientCriticalIllness: 0,
 

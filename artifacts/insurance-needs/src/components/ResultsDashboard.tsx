@@ -52,16 +52,10 @@ export function ResultsDashboard() {
 
   const comparisonData = [
     { name: "Client", current: data.clientLifeInsurance, recommended: results.clientLifeNeed },
-    ...(data.hasSpouse
-      ? [{ name: "Spouse", current: data.spouseLifeInsurance, recommended: results.spouseLifeNeed }]
-      : []),
   ];
 
   const clientCoveragePct = results.clientLifeNeed > 0
     ? Math.min(100, Math.round((data.clientLifeInsurance / results.clientLifeNeed) * 100))
-    : 100;
-  const spouseCoveragePct = results.spouseLifeNeed > 0
-    ? Math.min(100, Math.round((data.spouseLifeInsurance / results.spouseLifeNeed) * 100))
     : 100;
 
   const gapDonutData = [
@@ -81,10 +75,10 @@ export function ResultsDashboard() {
                   Summary recommendation
                 </CardDescription>
                 <CardTitle className="font-display text-3xl mt-1 tracking-tight">
-                  {data.clientName || "Client"}{data.hasSpouse ? ` & ${data.spouseName || "spouse"}` : ""} — life coverage gap
+                  {data.clientName || "Client"} — life coverage gap
                 </CardTitle>
               </div>
-              <GapBadge gap={results.clientLifeGap + results.spouseLifeGap} />
+              <GapBadge gap={results.clientLifeGap} />
             </div>
           </CardHeader>
           <CardContent>
@@ -92,19 +86,19 @@ export function ResultsDashboard() {
               <div>
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Total need</p>
                 <p className="font-display text-3xl font-semibold mt-1 tabular-nums">
-                  {formatCurrency(results.clientLifeNeed + results.spouseLifeNeed)}
+                  {formatCurrency(results.clientLifeNeed)}
                 </p>
               </div>
               <div>
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Currently in force</p>
                 <p className="font-display text-3xl font-semibold mt-1 tabular-nums">
-                  {formatCurrency(data.clientLifeInsurance + (data.hasSpouse ? data.spouseLifeInsurance : 0))}
+                  {formatCurrency(data.clientLifeInsurance)}
                 </p>
               </div>
               <div>
                 <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Recommended additional</p>
                 <p className="font-display text-3xl font-semibold mt-1 tabular-nums text-accent">
-                  {formatCurrency(results.clientLifeGap + results.spouseLifeGap)}
+                  {formatCurrency(results.clientLifeGap)}
                 </p>
               </div>
             </div>
@@ -112,8 +106,8 @@ export function ResultsDashboard() {
         </Card>
       </div>
 
-      {/* Per-person cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      {/* Per-person card */}
+      <div className="grid grid-cols-1 gap-4">
         <PersonCard
           label="Client"
           name={data.clientName || "Client"}
@@ -122,16 +116,6 @@ export function ResultsDashboard() {
           gap={results.clientLifeGap}
           coveragePct={clientCoveragePct}
         />
-        {data.hasSpouse && (
-          <PersonCard
-            label="Spouse"
-            name={data.spouseName || "Spouse"}
-            need={results.spouseLifeNeed}
-            existing={data.spouseLifeInsurance}
-            gap={results.spouseLifeGap}
-            coveragePct={spouseCoveragePct}
-          />
-        )}
       </div>
 
       {/* Capital needs breakdown table */}

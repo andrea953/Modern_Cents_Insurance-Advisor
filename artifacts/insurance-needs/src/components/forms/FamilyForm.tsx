@@ -1,15 +1,12 @@
-import { Controller, useFieldArray, useFormContext } from "react-hook-form";
+import { useFieldArray, useFormContext } from "react-hook-form";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
 import { CalculatorData } from "@/lib/schema";
-import { Section, Field } from "./Section";
-import { CurrencyInput } from "./CurrencyInput";
+import { Section } from "./Section";
 
 export function FamilyForm() {
-  const { register, control, watch } = useFormContext<CalculatorData>();
-  const hasSpouse = watch("hasSpouse");
+  const { register, control } = useFormContext<CalculatorData>();
   const { fields, append, remove } = useFieldArray({ control, name: "children" });
 
   return (
@@ -20,37 +17,6 @@ export function FamilyForm() {
       description="People who rely on this income."
     >
       <div className="space-y-6">
-        <div className="flex items-center justify-between rounded-lg border border-card-border bg-muted/40 px-4 py-3">
-          <div>
-            <p className="text-sm font-medium">Include spouse / partner</p>
-            <p className="text-xs text-muted-foreground">Required for joint analysis</p>
-          </div>
-          <Controller
-            control={control}
-            name="hasSpouse"
-            render={({ field }) => (
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
-            )}
-          />
-        </div>
-
-        {hasSpouse && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
-            <Field label="Spouse name" htmlFor="spouseName" className="md:col-span-2">
-              <Input id="spouseName" {...register("spouseName")} />
-            </Field>
-            <Field label="Spouse age" htmlFor="spouseAge">
-              <Input id="spouseAge" type="number" min={18} max={100} {...register("spouseAge")} />
-            </Field>
-            <Field label="Spouse retirement age" htmlFor="spouseRetirementAge">
-              <Input id="spouseRetirementAge" type="number" min={50} max={80} {...register("spouseRetirementAge")} />
-            </Field>
-            <Field label="Spouse annual income" className="md:col-span-2">
-              <CurrencyInput name="spouseIncome" />
-            </Field>
-          </div>
-        )}
-
         <div className="pt-2">
           <div className="flex items-center justify-between mb-3">
             <div>

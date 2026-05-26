@@ -48,16 +48,6 @@ function buildRecommendations(
     });
   }
 
-  if (data.hasSpouse && r.spouseLifeGap > 0) {
-    const amount = roundUp(r.spouseLifeGap, 25_000);
-    recs.push({
-      product: `${term} life insurance — ${data.spouseName || "spouse"}`,
-      amount: formatCurrency(amount),
-      rationale: "Protects the household's income and shared obligations if the spouse passes away.",
-      priority: "Priority",
-    });
-  }
-
   if (r.disabilityGapMonthly > 0) {
     const amount = roundUp(r.disabilityGapMonthly, 100);
     recs.push({
@@ -106,10 +96,9 @@ function buildKeyFindings(
 ): string[] {
   const findings: string[] = [];
 
-  const totalGap = r.clientLifeGap + r.spouseLifeGap;
-  if (totalGap > 0) {
+  if (r.clientLifeGap > 0) {
     findings.push(
-      `Combined life insurance shortfall of ${formatCurrency(totalGap)} relative to the calculated capital need.`,
+      `Life insurance shortfall of ${formatCurrency(r.clientLifeGap)} relative to the calculated capital need.`,
     );
   } else {
     findings.push("Life insurance coverage meets or exceeds the calculated capital need.");
@@ -160,10 +149,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
     day: "numeric",
   });
 
-  const householdName =
-    `${data.clientName || "Client"}${data.hasSpouse ? ` & ${data.spouseName || "spouse"}` : ""}`;
-
-  const householdIncome = data.clientIncome + (data.hasSpouse ? data.spouseIncome : 0);
+  const householdName = data.clientName || "Client";
   const totalAssets =
     data.cashSavings +
     data.nonRegisteredInvestments +
@@ -215,17 +201,15 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
         <div className="grid grid-cols-3 gap-4 mt-8">
           <Stat
             label="Total life need"
-            value={formatCurrency(r.clientLifeNeed + r.spouseLifeNeed)}
+            value={formatCurrency(r.clientLifeNeed)}
           />
           <Stat
             label="Currently in force"
-            value={formatCurrency(
-              data.clientLifeInsurance + (data.hasSpouse ? data.spouseLifeInsurance : 0),
-            )}
+            value={formatCurrency(data.clientLifeInsurance)}
           />
           <Stat
             label="Recommended additional"
-            value={formatCurrency(r.clientLifeGap + r.spouseLifeGap)}
+            value={formatCurrency(r.clientLifeGap)}
             emphasis
           />
         </div>
@@ -256,15 +240,6 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
             {data.clientName || "—"}, age {data.clientAge}
           </Field>
           <Field label="Annual income">{formatCurrency(data.clientIncome)}</Field>
-          {data.hasSpouse && (
-            <>
-              <Field label="Spouse">
-                {data.spouseName || "—"}, age {data.spouseAge}
-              </Field>
-              <Field label="Spouse income">{formatCurrency(data.spouseIncome)}</Field>
-            </>
-          )}
-          <Field label="Household income">{formatCurrency(householdIncome)}</Field>
           <Field label="Dependents">
             {data.children.length === 0
               ? "None"
@@ -315,15 +290,6 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
             gap={r.clientLifeGap}
             formatCurrency={formatCurrency}
           />
-          {data.hasSpouse && (
-            <PersonFinding
-              name={data.spouseName || "Spouse"}
-              need={r.spouseLifeNeed}
-              inForce={data.spouseLifeInsurance}
-              gap={r.spouseLifeGap}
-              formatCurrency={formatCurrency}
-            />
-          )}
         </div>
 
         <div className="grid grid-cols-2 gap-4 mt-4">

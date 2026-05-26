@@ -13,9 +13,6 @@ export function CoverageForm() {
         <Field label="Client life insurance (face amount)">
           <CurrencyInput name="clientLifeInsurance" />
         </Field>
-        <Field label="Spouse life insurance (face amount)">
-          <CurrencyInput name="spouseLifeInsurance" />
-        </Field>
         <Field label="Client disability — monthly benefit" hint="Group + individual combined">
           <CurrencyInput name="clientDisabilityMonthly" />
         </Field>
