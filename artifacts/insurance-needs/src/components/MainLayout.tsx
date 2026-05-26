@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useForm, FormProvider } from "react-hook-form";
+import { useForm, FormProvider, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { calculatorSchema, defaultValues, CalculatorData, coerceCalculatorData } from "@/lib/schema";
 import { useTheme } from "@/components/theme-provider";
@@ -54,12 +54,22 @@ export function MainLayout({
   const { toast } = useToast();
   const [activeId, setActiveId] = useState<string>(NAV_SECTIONS[0]!.id);
   const [tab, setTab] = useState<string>("inputs");
-  const [name, setName] = useState(initialName);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
+  // The form's `clientName` field IS the client's name. The separate
+  // top-level `name` column on the clients table is derived from it, so the
+  // header input and the "Full name" input in the Client Profile section
+  // always stay in sync.
+  const seededInitial: Partial<CalculatorData> = {
+    ...initialData,
+    clientName:
+      initialData?.clientName && initialData.clientName.trim().length > 0
+        ? initialData.clientName
+        : initialName,
+  };
   const methods = useForm<CalculatorData>({
     resolver: zodResolver(calculatorSchema),
-    defaultValues: { ...defaultValues, ...initialData },
+    defaultValues: { ...defaultValues, ...seededInitial },
     mode: "onChange",
   });
   const { formState } = methods;
@@ -88,7 +98,9 @@ export function MainLayout({
     // Drafts with invalid fields should still persist so users never lose work.
     const valid = await methods.trigger();
     try {
-      await onSave(name.trim() || "Untitled client", coerceCalculatorData(methods.getValues()));
+      const coerced = coerceCalculatorData(methods.getValues());
+      const displayName = coerced.clientName.trim() || "Untitled client";
+      await onSave(displayName, coerced);
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(null), 2200);
       if (!valid) {
@@ -117,11 +129,18 @@ export function MainLayout({
               </Button>
               <img src={logoUrl} alt="Modern CENTS" className="w-9 h-9 rounded-lg shadow-sm object-cover shrink-0" />
               <div className="min-w-0">
-                <Input
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Client analysis name"
-                  className="font-display font-semibold text-base h-8 border-transparent shadow-none px-2 -ml-2 hover:border-border focus-visible:border-border bg-transparent"
+                <Controller
+                  control={methods.control}
+                  name="clientName"
+                  render={({ field }) => (
+                    <Input
+                      value={field.value ?? ""}
+                      onChange={field.onChange}
+                      onBlur={field.onBlur}
+                      placeholder="Client name"
+                      className="font-display font-semibold text-base h-8 border-transparent shadow-none px-2 -ml-2 hover:border-border focus-visible:border-border bg-transparent"
+                    />
+                  )}
                 />
                 <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest pl-0.5">Modern CENTS</p>
               </div>

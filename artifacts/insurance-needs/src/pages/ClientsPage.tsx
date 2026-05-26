@@ -104,7 +104,11 @@ export function ClientsPage() {
 
   const handleCreate = () => {
     const name = newName.trim() || "New client";
-    create.mutate({ data: { name, data: defaultValues as Record<string, unknown> } });
+    // Seed the in-form `clientName` from the entered name so the dashboard,
+    // report, and Client Profile section all reflect it immediately
+    // (instead of the sample default "Alex").
+    const seeded = { ...defaultValues, clientName: name };
+    create.mutate({ data: { name, data: seeded as Record<string, unknown> } });
     setCreateOpen(false);
     setNewName("");
   };
