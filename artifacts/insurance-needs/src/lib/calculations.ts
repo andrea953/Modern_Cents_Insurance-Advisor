@@ -44,11 +44,13 @@ export function calculateNeeds(data: CalculatorData): CalculationResults {
     educationNeed +
     emergencyFundNeed;
 
-  // Liquid assets (excluding primary real estate for survivor)
+  // Liquid assets available to settle immediate needs.
+  // Excludes registered/retirement assets (RRSP, 401k, IRA) because they
+  // are earmarked for retirement income and typically carry tax on
+  // withdrawal. Also excludes real estate (survivor's home).
   const liquidAssets =
     data.cashSavings +
     data.nonRegisteredInvestments +
-    data.registeredInvestments +
     data.taxFreeInvestments +
     data.otherAssets;
 

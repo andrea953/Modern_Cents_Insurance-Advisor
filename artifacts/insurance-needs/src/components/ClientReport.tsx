@@ -140,7 +140,7 @@ function buildKeyFindings(
     );
   } else if (data.clientDisabilityMonthly > 0) {
     findings.push(
-      `Disability coverage of ${formatCurrency(data.clientDisabilityMonthly)} per month meets the recommended target against ${their.toLowerCase()} ${formatCurrency(data.clientIncome)} annual income.`,
+      `Disability coverage of ${formatCurrency(data.clientDisabilityMonthly)} per month meets the recommended target against ${their} ${formatCurrency(data.clientIncome)} annual income.`,
     );
   }
 
@@ -164,12 +164,15 @@ function buildKeyFindings(
         : `${kidNames.slice(0, -1).join(", ")}, and ${kidNames[kidNames.length - 1]}`
       : kids.length === 1 ? "one dependent child" : `${kids.length} dependent children`;
     const eduTarget = formatCurrency(data.educationFundPerChild);
+    const targetClause = kids.length === 1
+      ? `targeting ${eduTarget}`
+      : `targeting ${eduTarget} per child`;
     const saved = data.existingEducationSavings;
     const savedClause = saved > 0
       ? ` ${formatCurrency(saved)} is already set aside toward education.`
       : "";
     findings.push(
-      `Income-replacement horizon and education planning include ${labelled} (targeting ${eduTarget} per child).${savedClause}`,
+      `Income-replacement horizon and education planning include ${labelled} (${targetClause}).${savedClause}`,
     );
   }
 
@@ -179,7 +182,7 @@ function buildKeyFindings(
       ? Math.round((r.breakdown.totalAssets / r.breakdown.totalNeeds) * 100)
       : 100;
   findings.push(
-    `Liquid assets currently offset ${liquidRatio}% of ${their.toLowerCase()} total capital needs (${formatCurrency(r.breakdown.totalAssets)} of ${formatCurrency(r.breakdown.totalNeeds)}).`,
+    `Liquid assets currently offset ${liquidRatio}% of ${their} total capital needs (${formatCurrency(r.breakdown.totalAssets)} of ${formatCurrency(r.breakdown.totalNeeds)}), excluding retirement assets such as RRSPs and 401(k)s.`,
   );
 
   return findings;
