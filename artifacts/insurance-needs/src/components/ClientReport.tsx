@@ -69,10 +69,15 @@ function buildRecommendations(
   }
 
   if (data.children.length > 0 && r.breakdown.education > 0) {
+    const alreadySaved = data.existingEducationSavings;
+    const rationale =
+      alreadySaved > 0
+        ? `${formatCurrency(alreadySaved)} is already earmarked for education; consider continuing to fund a registered education account to close the remaining ${formatCurrency(r.breakdown.education)} gap across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`
+        : `Consider opening a registered education account to build toward the projected ${formatCurrency(r.breakdown.education)} education need across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`;
     recs.push({
       product: "Education savings plan",
       amount: `${formatCurrency(data.educationFundPerChild)} / child target`,
-      rationale: `Consider a registered education account to build toward the projected ${formatCurrency(r.breakdown.education)} education need across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`,
+      rationale,
       priority: "Consider",
     });
   }

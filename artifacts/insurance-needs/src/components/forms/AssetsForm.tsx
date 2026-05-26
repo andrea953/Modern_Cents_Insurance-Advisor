@@ -22,6 +22,9 @@ export function AssetsForm() {
         <Field label="Tax-free investments" hint="TFSA, Roth">
           <CurrencyInput name="taxFreeInvestments" />
         </Field>
+        <Field label="Education savings" hint="RESP, 529, or other earmarked for children" className="md:col-span-2">
+          <CurrencyInput name="existingEducationSavings" />
+        </Field>
         <Field label="Primary residence (market value)">
           <CurrencyInput name="realEstatePrimary" />
         </Field>

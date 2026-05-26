@@ -52,6 +52,7 @@ export const calculatorSchema = z.object({
   clientCriticalIllness: z.coerce.number().min(0),
 
   // 7. Goals & Assumptions
+  existingEducationSavings: z.coerce.number().min(0),
   educationFundPerChild: z.coerce.number().min(0),
   incomeReplacementYears: z.coerce.number().min(1).max(40),
   incomeReplacementPercent: z.coerce.number().min(10).max(100),
@@ -146,6 +147,7 @@ export const defaultValues: CalculatorData = {
   clientDisabilityMonthly: 0,
   clientCriticalIllness: 0,
 
+  existingEducationSavings: 0,
   educationFundPerChild: 80000,
   incomeReplacementYears: 10,
   incomeReplacementPercent: 70,

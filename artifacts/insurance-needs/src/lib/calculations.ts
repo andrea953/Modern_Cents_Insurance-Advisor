@@ -28,8 +28,9 @@ export function calculateNeeds(data: CalculatorData): CalculationResults {
   // Debts
   const totalOtherDebts = data.otherDebts.reduce((sum, debt) => sum + debt.balance, 0);
 
-  // Education
-  const educationNeed = data.children.length * data.educationFundPerChild;
+  // Education — subtract money already earmarked (RESP / 529 etc.)
+  const totalEducationTarget = data.children.length * data.educationFundPerChild;
+  const educationNeed = Math.max(0, totalEducationTarget - data.existingEducationSavings);
 
   // Emergency fund — based on client income alone
   const monthlyIncome = data.clientIncome / 12;
