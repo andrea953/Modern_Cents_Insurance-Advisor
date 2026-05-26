@@ -72,7 +72,7 @@ function buildRecommendations(
     const alreadySaved = data.existingEducationSavings;
     const rationale =
       alreadySaved > 0
-        ? `${formatCurrency(alreadySaved)} is already earmarked for education; consider continuing to fund a registered education account to close the remaining ${formatCurrency(r.breakdown.education)} gap across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`
+        ? `${formatCurrency(alreadySaved)} is already earmarked for education; continue to fund a registered education account to close the remaining ${formatCurrency(r.breakdown.education)} gap across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`
         : `Consider opening a registered education account to build toward the projected ${formatCurrency(r.breakdown.education)} education need across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`;
     recs.push({
       product: "Education savings plan",
