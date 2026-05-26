@@ -119,8 +119,8 @@ function buildKeyFindings(
     const inForce = data.clientCriticalIllness;
     findings.push(
       inForce > 0
-        ? `Critical illness coverage of ${formatCurrency(inForce)} is in place, below the ${data.criticalIllnessIncomeMultiple.toFixed(1)}× annual income guideline often used to cushion treatment and recovery costs. Suggested amount is a starting point for discussion, not a calculated requirement.`
-        : `No critical illness coverage in place. A lump-sum benefit can help cover treatment, time off work, and lifestyle costs after a covered diagnosis. Recommended amount is a discussion guideline, not a calculated requirement.`,
+        ? `Critical illness coverage of ${formatCurrency(inForce)} is in place. Industry guidance typically suggests 1–3× annual salary as a starting point for discussion.`
+        : `No critical illness coverage in place. Industry guidance typically suggests 1–3× annual salary as a starting point for discussion.`,
     );
   }
 
