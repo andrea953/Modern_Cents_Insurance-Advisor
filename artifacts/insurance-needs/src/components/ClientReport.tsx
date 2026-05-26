@@ -101,41 +101,85 @@ function buildKeyFindings(
 ): string[] {
   const findings: string[] = [];
 
+  const fullName = (data.clientName || "").trim();
+  const firstName = fullName ? fullName.split(/\s+/)[0] : "";
+  const they = firstName || "You";
+  const their = firstName ? `${firstName}'s` : "Your";
+  const spouseName = data.spouseName.trim();
+  const kids = data.children.filter((c) => (c.name || "").trim() || c.age >= 0);
+  const kidNames = kids
+    .map((c) => (c.name || "").trim())
+    .filter((n) => n.length > 0);
+
+  // 1. Life insurance — anchor on client + family
   if (r.clientLifeGap > 0) {
+    const yearsToRetirement = Math.max(0, data.retirementAge - data.clientAge);
+    const familyClause = spouseName
+      ? kids.length > 0
+        ? ` to protect ${spouseName} and ${kids.length === 1 ? "your child" : `your ${kids.length} children`}`
+        : ` to protect ${spouseName}`
+      : kids.length > 0
+      ? ` to protect ${kids.length === 1 ? "your child" : `your ${kids.length} children`}`
+      : "";
+    const horizonClause = yearsToRetirement > 0
+      ? ` over the ${yearsToRetirement} years until ${they === "You" ? "your" : their} planned retirement at ${data.retirementAge}`
+      : "";
     findings.push(
-      `Life insurance shortfall of ${formatCurrency(r.clientLifeGap)} relative to the calculated capital need.`,
+      `${they} ${they === "You" ? "have" : "has"} a life insurance shortfall of ${formatCurrency(r.clientLifeGap)} relative to the calculated capital need${familyClause}${horizonClause}.`,
     );
   } else {
-    findings.push("Life insurance coverage meets or exceeds the calculated capital need.");
-  }
-
-  if (r.disabilityGapMonthly > 0) {
     findings.push(
-      `Disability coverage gap of ${formatCurrency(r.disabilityGapMonthly)} per month — a long absence from work today would be unsupported.`,
+      `${their} current life insurance meets or exceeds the calculated capital need — coverage is on track.`,
     );
   }
 
+  // 2. Disability — personal income framing
+  if (r.disabilityGapMonthly > 0) {
+    findings.push(
+      `Disability coverage falls short by ${formatCurrency(r.disabilityGapMonthly)} per month — if ${they.toLowerCase() === "you" ? "you were" : `${firstName} was`} unable to work for an extended period, the household would not be able to replace the ${formatCurrency(data.clientIncome)} annual income.`,
+    );
+  } else if (data.clientDisabilityMonthly > 0) {
+    findings.push(
+      `Disability coverage of ${formatCurrency(data.clientDisabilityMonthly)} per month meets the recommended target against ${their.toLowerCase()} ${formatCurrency(data.clientIncome)} annual income.`,
+    );
+  }
+
+  // 3. Critical illness — qualitative
   if (r.criticalIllnessGap > 0) {
     const inForce = data.clientCriticalIllness;
     findings.push(
       inForce > 0
-        ? `Critical illness coverage of ${formatCurrency(inForce)} is in place. Industry guidance typically suggests 1–3× annual salary as a starting point for discussion.`
-        : `No critical illness coverage in place. Industry guidance typically suggests 1–3× annual salary as a starting point for discussion.`,
+        ? `Critical illness coverage of ${formatCurrency(inForce)} is in place for ${firstName || "the client"}. Industry guidance typically suggests 1–3× annual salary as a starting point for discussion.`
+        : `${firstName || "The client"} has no critical illness coverage in place. Industry guidance typically suggests 1–3× annual salary as a starting point for discussion.`,
     );
   }
 
-  if (data.children.length > 0) {
+  // 4. Dependents — name them
+  if (kids.length > 0) {
+    const labelled = kidNames.length > 0
+      ? kidNames.length === 1
+        ? kidNames[0]
+        : kidNames.length === 2
+        ? `${kidNames[0]} and ${kidNames[1]}`
+        : `${kidNames.slice(0, -1).join(", ")}, and ${kidNames[kidNames.length - 1]}`
+      : kids.length === 1 ? "one dependent child" : `${kids.length} dependent children`;
+    const eduTarget = formatCurrency(data.educationFundPerChild);
+    const saved = data.existingEducationSavings;
+    const savedClause = saved > 0
+      ? ` ${formatCurrency(saved)} is already set aside toward education.`
+      : "";
     findings.push(
-      `${data.children.length} ${data.children.length === 1 ? "dependent child" : "dependent children"} factored into income-replacement horizon and education funding.`,
+      `Income-replacement horizon and education planning include ${labelled} (targeting ${eduTarget} per child).${savedClause}`,
     );
   }
 
+  // 5. Liquidity vs need
   const liquidRatio =
     r.breakdown.totalNeeds > 0
       ? Math.round((r.breakdown.totalAssets / r.breakdown.totalNeeds) * 100)
       : 100;
   findings.push(
-    `Liquid assets currently offset ${liquidRatio}% of total capital needs (${formatCurrency(r.breakdown.totalAssets)} of ${formatCurrency(r.breakdown.totalNeeds)}).`,
+    `Liquid assets currently offset ${liquidRatio}% of ${their.toLowerCase()} total capital needs (${formatCurrency(r.breakdown.totalAssets)} of ${formatCurrency(r.breakdown.totalNeeds)}).`,
   );
 
   return findings;
