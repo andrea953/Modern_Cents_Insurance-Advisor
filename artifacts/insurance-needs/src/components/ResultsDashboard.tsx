@@ -1,5 +1,5 @@
 import { useFormContext } from "react-hook-form";
-import { CalculatorData } from "@/lib/schema";
+import { CalculatorData, coerceCalculatorData } from "@/lib/schema";
 import { calculateNeeds } from "@/lib/calculations";
 import { useCurrency } from "@/components/currency-provider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,8 @@ import { ArrowDownRight, Check, Shield, HeartPulse, Activity } from "lucide-reac
 
 function useResults() {
   const { watch } = useFormContext<CalculatorData>();
-  const data = watch();
+  const raw = watch();
+  const data = coerceCalculatorData(raw);
   return { data, results: calculateNeeds(data) };
 }
 

@@ -68,6 +68,56 @@ export const calculatorSchema = z.object({
 
 export type CalculatorData = z.infer<typeof calculatorSchema>;
 
+/**
+ * Coerce a loose form-state object into fully-typed `CalculatorData`.
+ *
+ * React Hook Form returns input values as strings (even for `type="number"`
+ * fields) unless `valueAsNumber` is set on every register call. Zod's
+ * `coerce.number()` only runs during `parse`/`handleSubmit`, NOT during
+ * `getValues()` / `watch()`. Without this helper, calculations like
+ * `data.mortgageBalance + data.finalExpenses` concatenate strings
+ * ("420000" + "25000" = "42000025000") and produce trillion-sized totals.
+ *
+ * Always run form values through this helper before saving to the API
+ * or feeding them into `calculateNeeds`.
+ */
+export function coerceCalculatorData(raw: unknown): CalculatorData {
+  const merged = { ...defaultValues, ...(raw as Partial<CalculatorData>) };
+  const parsed = calculatorSchema.safeParse(merged);
+  if (parsed.success) return parsed.data;
+
+  // Per-field fallback so a single bad value never wipes the user's work.
+  // For arrays (children, otherDebts) we parse item-by-item and drop only
+  // the unparseable items instead of reverting the entire array to the
+  // sample defaults.
+  const arrayItemSchemas: Partial<Record<keyof CalculatorData, z.ZodTypeAny>> = {
+    children: childSchema,
+    otherDebts: debtSchema,
+  };
+
+  const out: Record<string, unknown> = {};
+  for (const key of Object.keys(calculatorSchema.shape) as Array<keyof CalculatorData>) {
+    const fieldSchema = calculatorSchema.shape[key];
+    const candidate = (merged as Record<string, unknown>)[key];
+
+    const itemSchema = arrayItemSchemas[key];
+    if (itemSchema && Array.isArray(candidate)) {
+      const cleaned = candidate
+        .map((item) => itemSchema.safeParse(item))
+        .filter((r): r is z.SafeParseSuccess<unknown> => r.success)
+        .map((r) => r.data);
+      out[key] = cleaned;
+      continue;
+    }
+
+    const fp = fieldSchema.safeParse(candidate);
+    out[key] = fp.success
+      ? fp.data
+      : (defaultValues as Record<string, unknown>)[key];
+  }
+  return out as CalculatorData;
+}
+
 export const defaultValues: CalculatorData = {
   clientName: "Alex",
   clientAge: 35,

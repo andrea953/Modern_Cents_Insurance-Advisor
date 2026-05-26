@@ -1,5 +1,5 @@
 import { useFormContext } from "react-hook-form";
-import { CalculatorData } from "@/lib/schema";
+import { CalculatorData, coerceCalculatorData } from "@/lib/schema";
 import { calculateNeeds, CalculationResults } from "@/lib/calculations";
 import { useCurrency } from "@/components/currency-provider";
 import logoUrl from "@assets/Big_logo_1779807447253.png";
@@ -146,7 +146,8 @@ function buildKeyFindings(
 
 export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
   const { watch } = useFormContext<CalculatorData>();
-  const data = watch();
+  const raw = watch();
+  const data = coerceCalculatorData(raw);
   const r = calculateNeeds(data);
   const { formatCurrency, currency } = useCurrency();
 

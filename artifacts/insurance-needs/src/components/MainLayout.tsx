@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { calculatorSchema, defaultValues, CalculatorData } from "@/lib/schema";
+import { calculatorSchema, defaultValues, CalculatorData, coerceCalculatorData } from "@/lib/schema";
 import { useTheme } from "@/components/theme-provider";
 import { useCurrency } from "@/components/currency-provider";
 import { useToast } from "@/hooks/use-toast";
@@ -88,7 +88,7 @@ export function MainLayout({
     // Drafts with invalid fields should still persist so users never lose work.
     const valid = await methods.trigger();
     try {
-      await onSave(name.trim() || "Untitled client", methods.getValues());
+      await onSave(name.trim() || "Untitled client", coerceCalculatorData(methods.getValues()));
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(null), 2200);
       if (!valid) {
