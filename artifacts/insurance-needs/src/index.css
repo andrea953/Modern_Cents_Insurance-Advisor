@@ -232,17 +232,93 @@
   }
 }
 
-/* Print styles for advisor-ready PDF */
+/* Client-facing print report */
+.print-only {
+  display: none;
+}
+.font-serif-display {
+  font-family: "Fraunces", Georgia, "Times New Roman", serif;
+  font-feature-settings: "ss01", "ss02";
+}
+
 @media print {
-  .no-print {
-    display: none !important;
+  @page {
+    size: Letter;
+    margin: 0.55in;
   }
+  html,
   body {
     background: white !important;
     color: black !important;
   }
-  .print-break-inside-avoid {
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-break-inside-avoid,
+  .report-break-avoid {
     break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .report-page-break {
+    break-before: page;
+    page-break-before: always;
+    height: 0;
+  }
+  .report-doc {
+    font-size: 12.5px;
+  }
+  .report-rule {
+    border: 0;
+    border-top: 1px solid #d4d4d4;
+    margin: 1.25rem 0;
+  }
+  .report-cover {
+    page-break-after: avoid;
+  }
+  /* Avoid breaking immediately after headers */
+  h1, h2, h3 {
+    page-break-after: avoid;
+  }
+}
+
+/* Allow the report to be previewed on-screen in a print-like frame */
+@media screen {
+  .report-doc.report-preview {
+    max-width: 8.5in;
+    margin: 0 auto;
+    padding: 0.55in;
+    background: white;
+    color: black;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+  .report-doc.report-preview .report-rule {
+    border: 0;
+    border-top: 1px solid #d4d4d4;
+    margin: 1.25rem 0;
+  }
+  .report-doc.report-preview .report-page-break {
+    border-top: 1px dashed #d4d4d4;
+    margin: 1.5rem 0;
+    position: relative;
+    height: 0;
+  }
+  .report-doc.report-preview .report-page-break::after {
+    content: "page break";
+    position: absolute;
+    top: -0.65rem;
+    right: 0;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #999;
+    background: white;
+    padding: 0 0.4rem;
   }
 }
 

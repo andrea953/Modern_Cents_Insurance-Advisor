@@ -1,0 +1,628 @@
+import { useFormContext } from "react-hook-form";
+import { CalculatorData } from "@/lib/schema";
+import { calculateNeeds, CalculationResults } from "@/lib/calculations";
+import { useCurrency } from "@/components/currency-provider";
+import logoUrl from "@assets/Big_logo_1779807447253.png";
+
+function roundUp(n: number, step: number): number {
+  if (n <= 0) return 0;
+  return Math.ceil(n / step) * step;
+}
+
+function termSuggestion(youngestDependentAge: number | null, retirementAge: number, clientAge: number): string {
+  const yearsToRetirement = Math.max(0, retirementAge - clientAge);
+  const yearsToIndependence =
+    youngestDependentAge != null ? Math.max(0, 22 - youngestDependentAge) : 0;
+  const target = Math.max(yearsToRetirement, yearsToIndependence, 10);
+  if (target <= 10) return "10-year term";
+  if (target <= 20) return "20-year term";
+  if (target <= 30) return "30-year term";
+  return "Permanent or 30-year term";
+}
+
+interface Recommendation {
+  product: string;
+  amount: string;
+  rationale: string;
+  priority: "Priority" | "Recommended" | "Consider";
+}
+
+function buildRecommendations(
+  data: CalculatorData,
+  r: CalculationResults,
+  formatCurrency: (n: number) => string,
+): Recommendation[] {
+  const recs: Recommendation[] = [];
+  const youngest = data.children.length
+    ? Math.min(...data.children.map((c) => c.age))
+    : null;
+  const term = termSuggestion(youngest, data.retirementAge, data.clientAge);
+
+  if (r.clientLifeGap > 0) {
+    const amount = roundUp(r.clientLifeGap, 25_000);
+    recs.push({
+      product: `${term} life insurance — ${data.clientName || "client"}`,
+      amount: formatCurrency(amount),
+      rationale: `Covers income replacement, debts, and ${data.children.length ? "education for dependents" : "final expenses"} in the event of death during working years.`,
+      priority: "Priority",
+    });
+  }
+
+  if (data.hasSpouse && r.spouseLifeGap > 0) {
+    const amount = roundUp(r.spouseLifeGap, 25_000);
+    recs.push({
+      product: `${term} life insurance — ${data.spouseName || "spouse"}`,
+      amount: formatCurrency(amount),
+      rationale: "Protects the household's income and shared obligations if the spouse passes away.",
+      priority: "Priority",
+    });
+  }
+
+  if (r.disabilityGapMonthly > 0) {
+    const amount = roundUp(r.disabilityGapMonthly, 100);
+    recs.push({
+      product: "Long-term disability insurance",
+      amount: `${formatCurrency(amount)} / month`,
+      rationale: "Replaces ~66% of income if illness or injury prevents working for an extended period — statistically the most common claim before age 65.",
+      priority: "Priority",
+    });
+  }
+
+  if (r.criticalIllnessGap > 0) {
+    const amount = roundUp(r.criticalIllnessGap, 25_000);
+    recs.push({
+      product: "Critical illness insurance",
+      amount: formatCurrency(amount),
+      rationale: "Lump-sum benefit on diagnosis of a covered condition (cancer, heart attack, stroke) — helps cover treatment costs, time off work, and lifestyle changes.",
+      priority: "Recommended",
+    });
+  }
+
+  if (data.children.length > 0 && r.breakdown.education > 0) {
+    recs.push({
+      product: "Education savings plan",
+      amount: `${formatCurrency(data.educationFundPerChild)} / child target`,
+      rationale: `Consider a registered education account to build toward the projected ${formatCurrency(r.breakdown.education)} education need across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`,
+      priority: "Consider",
+    });
+  }
+
+  if (recs.length === 0) {
+    recs.push({
+      product: "Coverage adequate — periodic review",
+      amount: "—",
+      rationale: "Current coverage meets the calculated need. Revisit annually or after major life events (marriage, child, home purchase, income change).",
+      priority: "Recommended",
+    });
+  }
+
+  return recs;
+}
+
+function buildKeyFindings(
+  data: CalculatorData,
+  r: CalculationResults,
+  formatCurrency: (n: number) => string,
+): string[] {
+  const findings: string[] = [];
+
+  const totalGap = r.clientLifeGap + r.spouseLifeGap;
+  if (totalGap > 0) {
+    findings.push(
+      `Combined life insurance shortfall of ${formatCurrency(totalGap)} relative to the calculated capital need.`,
+    );
+  } else {
+    findings.push("Life insurance coverage meets or exceeds the calculated capital need.");
+  }
+
+  if (r.disabilityGapMonthly > 0) {
+    findings.push(
+      `Disability coverage gap of ${formatCurrency(r.disabilityGapMonthly)} per month — a long absence from work today would be unsupported.`,
+    );
+  }
+
+  if (r.criticalIllnessGap > 0) {
+    findings.push(
+      `No or limited critical illness protection in place; a covered diagnosis could create ${formatCurrency(r.criticalIllnessGap)} of out-of-pocket exposure.`,
+    );
+  }
+
+  if (data.children.length > 0) {
+    findings.push(
+      `${data.children.length} ${data.children.length === 1 ? "dependent child" : "dependent children"} factored into income-replacement horizon and education funding.`,
+    );
+  }
+
+  const liquidRatio =
+    r.breakdown.totalNeeds > 0
+      ? Math.round((r.breakdown.totalAssets / r.breakdown.totalNeeds) * 100)
+      : 100;
+  findings.push(
+    `Liquid assets currently offset ${liquidRatio}% of total capital needs (${formatCurrency(r.breakdown.totalAssets)} of ${formatCurrency(r.breakdown.totalNeeds)}).`,
+  );
+
+  return findings;
+}
+
+export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
+  const { watch } = useFormContext<CalculatorData>();
+  const data = watch();
+  const r = calculateNeeds(data);
+  const { formatCurrency, currency } = useCurrency();
+
+  const recommendations = buildRecommendations(data, r, formatCurrency);
+  const findings = buildKeyFindings(data, r, formatCurrency);
+
+  const today = new Date().toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  const householdName =
+    `${data.clientName || "Client"}${data.hasSpouse ? ` & ${data.spouseName || "spouse"}` : ""}`;
+
+  const householdIncome = data.clientIncome + (data.hasSpouse ? data.spouseIncome : 0);
+  const totalAssets =
+    data.cashSavings +
+    data.nonRegisteredInvestments +
+    data.registeredInvestments +
+    data.taxFreeInvestments +
+    data.realEstatePrimary +
+    data.realEstateOther +
+    data.otherAssets;
+  const totalDebts =
+    data.mortgageBalance +
+    data.otherDebts.reduce((s, d) => s + d.balance, 0);
+  const netWorth = totalAssets - totalDebts;
+
+  return (
+    <div className={`report-doc bg-white text-black font-serif${preview ? " report-preview" : ""}`}>
+      {/* Cover */}
+      <section className="report-cover">
+        <div className="flex items-start justify-between gap-6 pb-6 border-b-2 border-[#1a1a2e]">
+          <div className="flex items-center gap-3">
+            <img src={logoUrl} alt="" className="w-12 h-12 rounded-md object-cover" />
+            <div>
+              <p className="font-sans text-[10px] tracking-[0.18em] uppercase text-neutral-500">
+                Modern CENTS
+              </p>
+              <p className="font-sans text-sm font-semibold">Insurance Needs Analysis</p>
+            </div>
+          </div>
+          <div className="text-right font-sans text-xs text-neutral-600">
+            <p>Prepared {today}</p>
+            <p className="mt-0.5">Currency: {currency}</p>
+          </div>
+        </div>
+
+        <div className="mt-10">
+          <p className="font-sans text-[11px] tracking-[0.18em] uppercase text-neutral-500">
+            Prepared for
+          </p>
+          <h1 className="font-serif-display text-4xl font-semibold mt-2 leading-tight">
+            {householdName}
+          </h1>
+          <p className="text-neutral-700 mt-3 max-w-2xl text-[13px] leading-relaxed">
+            This document summarizes your family's protection needs using the capital needs
+            methodology. It compares what would be required to maintain your household's standard
+            of living against what is currently in place, and outlines specific next steps.
+          </p>
+        </div>
+
+        {/* Headline numbers */}
+        <div className="grid grid-cols-3 gap-4 mt-8">
+          <Stat
+            label="Total life need"
+            value={formatCurrency(r.clientLifeNeed + r.spouseLifeNeed)}
+          />
+          <Stat
+            label="Currently in force"
+            value={formatCurrency(
+              data.clientLifeInsurance + (data.hasSpouse ? data.spouseLifeInsurance : 0),
+            )}
+          />
+          <Stat
+            label="Recommended additional"
+            value={formatCurrency(r.clientLifeGap + r.spouseLifeGap)}
+            emphasis
+          />
+        </div>
+      </section>
+
+      <hr className="report-rule" />
+
+      {/* Executive summary */}
+      <section>
+        <SectionHeader number="01" title="Executive summary" />
+        <div className="space-y-2.5 text-[13px] leading-relaxed">
+          {findings.map((f, i) => (
+            <div key={i} className="flex gap-3">
+              <span className="font-sans text-[11px] text-neutral-400 mt-1 tabular-nums">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <p>{f}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Household snapshot */}
+      <section className="mt-8">
+        <SectionHeader number="02" title="Household snapshot" />
+        <div className="grid grid-cols-2 gap-x-10 gap-y-2 text-[12.5px]">
+          <Field label="Client">
+            {data.clientName || "—"}, age {data.clientAge}
+          </Field>
+          <Field label="Annual income">{formatCurrency(data.clientIncome)}</Field>
+          {data.hasSpouse && (
+            <>
+              <Field label="Spouse">
+                {data.spouseName || "—"}, age {data.spouseAge}
+              </Field>
+              <Field label="Spouse income">{formatCurrency(data.spouseIncome)}</Field>
+            </>
+          )}
+          <Field label="Household income">{formatCurrency(householdIncome)}</Field>
+          <Field label="Dependents">
+            {data.children.length === 0
+              ? "None"
+              : data.children
+                  .map((c) => `${c.name || "Child"} (${c.age})`)
+                  .join(", ")}
+          </Field>
+          <Field label="Total assets">{formatCurrency(totalAssets)}</Field>
+          <Field label="Total liabilities">{formatCurrency(totalDebts)}</Field>
+          <Field label="Estimated net worth">{formatCurrency(netWorth)}</Field>
+          <Field label="Province / region">{data.province || "—"}</Field>
+        </div>
+      </section>
+
+      <div className="report-page-break" />
+
+      {/* Capital needs breakdown */}
+      <section>
+        <SectionHeader number="03" title="How your need was calculated" />
+        <p className="text-[12.5px] text-neutral-700 mb-4 leading-relaxed">
+          The capital needs methodology adds together the lump sums required to replace income,
+          retire debt, fund children's education, cover final expenses, and maintain an emergency
+          reserve. Liquid assets and existing policies are then subtracted to determine any
+          shortfall.
+        </p>
+        <div className="border border-neutral-300 rounded-md overflow-hidden">
+          <Line label="Income replacement" detail={`${data.incomeReplacementPercent}% × ${data.incomeReplacementYears} yrs`} value={r.breakdown.incomeReplacement} formatter={formatCurrency} />
+          <Line label="Mortgage payoff" value={r.breakdown.mortgage} formatter={formatCurrency} />
+          <Line label="Other debts" value={r.breakdown.otherDebts} formatter={formatCurrency} />
+          <Line label="Final expenses" value={r.breakdown.finalExpenses} formatter={formatCurrency} />
+          <Line label="Education fund" detail={`${data.children.length} ${data.children.length === 1 ? "child" : "children"}`} value={r.breakdown.education} formatter={formatCurrency} />
+          <Line label="Emergency reserve" detail={`${data.emergencyFundMonths} months household income`} value={r.breakdown.emergencyFund} formatter={formatCurrency} />
+          <Line label="Total capital required" value={r.breakdown.totalNeeds} formatter={formatCurrency} strong />
+          <Line label="Less: liquid assets available" value={-r.breakdown.totalAssets} formatter={formatCurrency} muted />
+          <Line label="Less: existing life insurance (client)" value={-data.clientLifeInsurance} formatter={formatCurrency} muted />
+          <Line label="Recommended additional coverage — client" value={r.clientLifeGap} formatter={formatCurrency} accent />
+        </div>
+      </section>
+
+      {/* Per-person findings */}
+      <section className="mt-8">
+        <SectionHeader number="04" title="Coverage findings" />
+        <div className="grid grid-cols-1 gap-4">
+          <PersonFinding
+            name={data.clientName || "Client"}
+            need={r.clientLifeNeed}
+            inForce={data.clientLifeInsurance}
+            gap={r.clientLifeGap}
+            formatCurrency={formatCurrency}
+          />
+          {data.hasSpouse && (
+            <PersonFinding
+              name={data.spouseName || "Spouse"}
+              need={r.spouseLifeNeed}
+              inForce={data.spouseLifeInsurance}
+              gap={r.spouseLifeGap}
+              formatCurrency={formatCurrency}
+            />
+          )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 mt-4">
+          <CoverageBox
+            title="Disability protection"
+            need={`${formatCurrency(r.disabilityNeedMonthly)} / month`}
+            inForce={`${formatCurrency(data.clientDisabilityMonthly)} / month`}
+            gap={`${formatCurrency(r.disabilityGapMonthly)} / month`}
+            note="Targets 66% of monthly income — the typical maximum for individual policies."
+          />
+          <CoverageBox
+            title="Critical illness protection"
+            need={formatCurrency(r.criticalIllnessNeed)}
+            inForce={formatCurrency(data.clientCriticalIllness)}
+            gap={formatCurrency(r.criticalIllnessGap)}
+            note="Targets 2× annual income to cover treatment, recovery time, and lifestyle costs."
+          />
+        </div>
+      </section>
+
+      <div className="report-page-break" />
+
+      {/* Recommendations */}
+      <section>
+        <SectionHeader number="05" title="Recommendations" />
+        <p className="text-[12.5px] text-neutral-700 mb-4 leading-relaxed">
+          The products below address the gaps identified in the analysis. Amounts are rounded for
+          quoting; final premiums depend on health, lifestyle, and insurer underwriting.
+        </p>
+        <div className="space-y-3">
+          {recommendations.map((rec, i) => (
+            <div
+              key={i}
+              className="border border-neutral-300 rounded-md p-4 report-break-avoid"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span
+                      className={`font-sans text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full border ${
+                        rec.priority === "Priority"
+                          ? "border-[#7c5cff] text-[#5b3fd4] bg-[#f0ecff]"
+                          : rec.priority === "Recommended"
+                          ? "border-[#d97a3a] text-[#a14e16] bg-[#fdf1e7]"
+                          : "border-neutral-400 text-neutral-700 bg-neutral-100"
+                      }`}
+                    >
+                      {rec.priority}
+                    </span>
+                    <h3 className="font-serif-display text-[15px] font-semibold">
+                      {rec.product}
+                    </h3>
+                  </div>
+                  <p className="text-[12.5px] text-neutral-700 leading-relaxed mt-1">
+                    {rec.rationale}
+                  </p>
+                </div>
+                <div className="text-right shrink-0">
+                  <p className="font-sans text-[10px] uppercase tracking-wider text-neutral-500">
+                    Coverage
+                  </p>
+                  <p className="font-serif-display text-[18px] font-semibold tabular-nums mt-0.5">
+                    {rec.amount}
+                  </p>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Next steps */}
+      <section className="mt-8 report-break-avoid">
+        <SectionHeader number="06" title="Next steps" />
+        <ol className="space-y-2.5 text-[13px] leading-relaxed">
+          {[
+            "Review this analysis together and confirm the assumptions reflect your goals (income replacement period, retirement age, dependent timelines).",
+            "Gather any updated information needed for quoting — current medications, recent physician visits, and tobacco/cannabis use within the last 12 months.",
+            "Compare quotes across two to three insurers for the recommended coverage. Term lengths can be tailored to align with your retirement and dependents' timelines.",
+            "Complete applications and underwriting. Most policies require a brief medical questionnaire; larger amounts may require a paramedical exam.",
+            "Schedule an annual review to reassess after life events: marriage, new child, home purchase, income change, or business ownership changes.",
+          ].map((step, i) => (
+            <li key={i} className="flex gap-3">
+              <span className="font-sans font-semibold text-[12px] text-[#5b3fd4] mt-0.5 tabular-nums">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {/* Signature block */}
+      <section className="mt-10 grid grid-cols-2 gap-10 report-break-avoid">
+        <div>
+          <div className="border-b border-neutral-400 h-10" />
+          <p className="font-sans text-[10px] uppercase tracking-wider text-neutral-500 mt-1.5">
+            Client signature
+          </p>
+        </div>
+        <div>
+          <div className="border-b border-neutral-400 h-10" />
+          <p className="font-sans text-[10px] uppercase tracking-wider text-neutral-500 mt-1.5">
+            Date
+          </p>
+        </div>
+      </section>
+
+      {/* Disclaimer */}
+      <footer className="mt-10 pt-4 border-t border-neutral-300 text-[10px] text-neutral-500 leading-relaxed">
+        This analysis is illustrative and uses the capital needs methodology. It is not a contract
+        of insurance and does not constitute a quote, recommendation of a specific product, or
+        substitute for licensed financial or insurance advice. Figures assume static values and do
+        not project future inflation, taxation, or investment performance. Speak with a licensed
+        insurance professional before making coverage decisions. Modern CENTS — {today}.
+      </footer>
+    </div>
+  );
+}
+
+function Stat({ label, value, emphasis }: { label: string; value: string; emphasis?: boolean }) {
+  return (
+    <div className="border border-neutral-300 rounded-md p-3.5 bg-neutral-50">
+      <p className="font-sans text-[10px] uppercase tracking-wider text-neutral-500">{label}</p>
+      <p
+        className={`font-serif-display text-2xl font-semibold mt-1 tabular-nums ${
+          emphasis ? "text-[#5b3fd4]" : ""
+        }`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function SectionHeader({ number, title }: { number: string; title: string }) {
+  return (
+    <div className="flex items-baseline gap-3 mb-4 pb-2 border-b border-neutral-300">
+      <span className="font-sans text-[11px] tabular-nums text-[#5b3fd4] font-semibold tracking-wider">
+        {number}
+      </span>
+      <h2 className="font-serif-display text-xl font-semibold">{title}</h2>
+    </div>
+  );
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex justify-between gap-4 border-b border-dotted border-neutral-300 pb-1.5">
+      <span className="text-neutral-600">{label}</span>
+      <span className="font-medium text-right">{children}</span>
+    </div>
+  );
+}
+
+function Line({
+  label,
+  detail,
+  value,
+  formatter,
+  strong,
+  muted,
+  accent,
+}: {
+  label: string;
+  detail?: string;
+  value: number;
+  formatter: (n: number) => string;
+  strong?: boolean;
+  muted?: boolean;
+  accent?: boolean;
+}) {
+  const isNeg = value < 0;
+  const display = isNeg ? `−${formatter(Math.abs(value))}` : formatter(value);
+  return (
+    <div
+      className={`flex items-center justify-between px-4 py-2.5 border-b border-neutral-200 last:border-0 ${
+        strong ? "bg-neutral-100 font-semibold" : ""
+      } ${accent ? "bg-[#f0ecff]" : ""}`}
+    >
+      <div>
+        <span className={`text-[12.5px] ${muted ? "text-neutral-500" : ""}`}>{label}</span>
+        {detail && (
+          <span className="font-sans text-[10.5px] text-neutral-500 ml-2">— {detail}</span>
+        )}
+      </div>
+      <span
+        className={`font-mono text-[12.5px] tabular-nums ${
+          accent ? "text-[#5b3fd4] font-semibold text-[14px]" : ""
+        } ${muted ? "text-neutral-500" : ""}`}
+      >
+        {display}
+      </span>
+    </div>
+  );
+}
+
+function PersonFinding({
+  name,
+  need,
+  inForce,
+  gap,
+  formatCurrency,
+}: {
+  name: string;
+  need: number;
+  inForce: number;
+  gap: number;
+  formatCurrency: (n: number) => string;
+}) {
+  const pct = need > 0 ? Math.min(100, Math.round((inForce / need) * 100)) : 100;
+  return (
+    <div className="border border-neutral-300 rounded-md p-4 report-break-avoid">
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="font-serif-display text-[15px] font-semibold">{name}</h3>
+        <span
+          className={`font-sans text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full ${
+            gap > 0
+              ? "bg-[#fdf1e7] text-[#a14e16]"
+              : "bg-[#e7f5ec] text-[#1f6f3d]"
+          }`}
+        >
+          {gap > 0 ? "Coverage gap" : "Fully covered"}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-3 mb-3">
+        <MiniStat label="Need" value={formatCurrency(need)} />
+        <MiniStat label="In force" value={formatCurrency(inForce)} />
+        <MiniStat label="Gap" value={formatCurrency(gap)} emphasis={gap > 0} />
+      </div>
+      <div>
+        <div className="flex items-center justify-between text-[10px] text-neutral-500 mb-1">
+          <span>Coverage progress</span>
+          <span className="font-mono tabular-nums">{pct}%</span>
+        </div>
+        <div className="h-1.5 bg-neutral-200 rounded-full overflow-hidden">
+          <div
+            className="h-full bg-[#5b3fd4]"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MiniStat({
+  label,
+  value,
+  emphasis,
+}: {
+  label: string;
+  value: string;
+  emphasis?: boolean;
+}) {
+  return (
+    <div>
+      <p className="font-sans text-[9.5px] uppercase tracking-wider text-neutral-500">{label}</p>
+      <p
+        className={`font-serif-display text-[15px] font-semibold tabular-nums mt-0.5 ${
+          emphasis ? "text-[#a14e16]" : ""
+        }`}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+function CoverageBox({
+  title,
+  need,
+  inForce,
+  gap,
+  note,
+}: {
+  title: string;
+  need: string;
+  inForce: string;
+  gap: string;
+  note: string;
+}) {
+  return (
+    <div className="border border-neutral-300 rounded-md p-4 report-break-avoid">
+      <h3 className="font-serif-display text-[14px] font-semibold mb-2">{title}</h3>
+      <div className="space-y-1 text-[12px]">
+        <div className="flex justify-between">
+          <span className="text-neutral-600">Recommended</span>
+          <span className="font-mono tabular-nums">{need}</span>
+        </div>
+        <div className="flex justify-between">
+          <span className="text-neutral-600">In force</span>
+          <span className="font-mono tabular-nums">{inForce}</span>
+        </div>
+        <div className="flex justify-between pt-1 mt-1 border-t border-neutral-200 font-semibold">
+          <span>Gap</span>
+          <span className="font-mono tabular-nums text-[#a14e16]">{gap}</span>
+        </div>
+      </div>
+      <p className="text-[10.5px] text-neutral-500 mt-2 leading-relaxed">{note}</p>
+    </div>
+  );
+}

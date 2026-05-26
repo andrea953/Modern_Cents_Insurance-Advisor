@@ -18,6 +18,7 @@ import { LiabilitiesForm } from "@/components/forms/LiabilitiesForm";
 import { CoverageForm } from "@/components/forms/CoverageForm";
 import { GoalsForm } from "@/components/forms/GoalsForm";
 import { ResultsDashboard } from "@/components/ResultsDashboard";
+import { ClientReport } from "@/components/ClientReport";
 
 const NAV_SECTIONS = [
   { id: "client-profile", label: "Client profile" },
@@ -140,17 +141,24 @@ export function MainLayout({
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 no-print">
               <div>
                 <h2 className="font-display text-3xl font-semibold tracking-tight">
-                  {tab === "inputs" ? "Build the picture" : "Recommendations"}
+                  {tab === "inputs"
+                    ? "Build the picture"
+                    : tab === "results"
+                    ? "Recommendations"
+                    : "Client report"}
                 </h2>
                 <p className="text-sm text-muted-foreground mt-1 max-w-xl">
                   {tab === "inputs"
                     ? "Numbers update live as you type. Hit save when you're ready to lock it in."
-                    : "Capital needs methodology. Coverage gaps shown for life, disability, and critical illness."}
+                    : tab === "results"
+                    ? "Capital needs methodology. Coverage gaps shown for life, disability, and critical illness."
+                    : "Preview of the printable PDF report. Use Print to export — page breaks are honored."}
                 </p>
               </div>
               <TabsList className="bg-muted/60 p-1">
                 <TabsTrigger value="inputs" className="px-5 data-[state=active]:bg-background data-[state=active]:shadow-sm">Inputs</TabsTrigger>
                 <TabsTrigger value="results" className="px-5 data-[state=active]:bg-background data-[state=active]:shadow-sm">Results</TabsTrigger>
+                <TabsTrigger value="report" className="px-5 data-[state=active]:bg-background data-[state=active]:shadow-sm">Report</TabsTrigger>
               </TabsList>
             </div>
 
@@ -201,8 +209,19 @@ export function MainLayout({
             <TabsContent value="results" className="focus-visible:outline-none">
               <ResultsDashboard />
             </TabsContent>
+
+            <TabsContent value="report" className="focus-visible:outline-none">
+              <div className="no-print">
+                <ClientReport preview />
+              </div>
+            </TabsContent>
           </Tabs>
         </main>
+
+        {/* Print-only client-facing report — always rendered, hidden on screen */}
+        <div className="print-only">
+          <ClientReport />
+        </div>
 
         <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground no-print">
           Modern CENTS — illustrative analysis only. Not a substitute for licensed advice.
