@@ -299,6 +299,21 @@
     break-inside: avoid;
     page-break-inside: avoid;
   }
+  /* Strip flex/min-height from the app shell so the print-only report
+     sits flush at the top of page 1 with no leading blank space. */
+  body > #root,
+  body > #root > * {
+    display: block !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+  .print-only {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
 }
 
 /* Allow the report to be previewed on-screen in a print-like frame */
