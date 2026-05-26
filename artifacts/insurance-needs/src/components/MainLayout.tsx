@@ -4,7 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { calculatorSchema, defaultValues, CalculatorData } from "@/lib/schema";
 import { useTheme } from "@/components/theme-provider";
 import { useCurrency } from "@/components/currency-provider";
-import { Compass, Moon, Sun, Printer } from "lucide-react";
+import { Moon, Sun, Printer } from "lucide-react";
+import logoUrl from "@assets/Big_logo_1779807447253.png";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
@@ -27,7 +28,7 @@ const NAV_SECTIONS = [
   { id: "goals", label: "Goals & assumptions" },
 ];
 
-const STORAGE_KEY = "coverage-compass-data";
+const STORAGE_KEY = "modern-cents-data";
 
 function loadInitial(): CalculatorData {
   try {
@@ -102,11 +103,15 @@ export function MainLayout() {
         <header className="sticky top-0 z-20 bg-background/85 backdrop-blur border-b border-border no-print">
           <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-                <Compass className="w-5 h-5" />
-              </div>
+              <img
+                src={logoUrl}
+                alt="Modern CENTS"
+                className="w-10 h-10 rounded-lg shadow-sm object-cover"
+              />
               <div>
-                <h1 className="font-display font-semibold text-lg leading-tight tracking-tight">Coverage Compass</h1>
+                <h1 className="font-display font-semibold text-lg leading-tight tracking-tight">
+                  Modern <span className="text-primary">CENTS</span>
+                </h1>
                 <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">Insurance needs analysis</p>
               </div>
             </div>
@@ -224,7 +229,7 @@ export function MainLayout() {
         </main>
 
         <footer className="border-t border-border py-6 text-center text-xs text-muted-foreground no-print">
-          Coverage Compass — illustrative analysis only. Not a substitute for licensed advice.
+          Modern CENTS — illustrative analysis only. Not a substitute for licensed advice.
         </footer>
       </div>
     </FormProvider>
