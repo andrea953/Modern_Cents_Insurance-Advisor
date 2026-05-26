@@ -7,7 +7,7 @@ import {
   getGetClientQueryKey,
 } from "@workspace/api-client-react";
 import { MainLayout } from "@/components/MainLayout";
-import { calculatorSchema, type CalculatorData } from "@/lib/schema";
+import { coerceCalculatorData, type CalculatorData } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 
@@ -57,14 +57,17 @@ export function ClientEditorPage() {
     );
   }
 
-  const parsed = calculatorSchema.partial().safeParse(client.data);
-  const initialData = parsed.success ? parsed.data : undefined;
+  // Use the tolerant coercer (not strict safeParse) so legacy rows with a
+  // single bad field don't fall back to sample defaults and overwrite the
+  // user's real data on the next save.
+  const initialData: CalculatorData = coerceCalculatorData(client.data);
 
   return (
     <MainLayout
       clientId={client.id}
+      key={client.id}
       initialName={client.name}
-      initialData={initialData as Partial<CalculatorData> | undefined}
+      initialData={initialData}
       onBack={() => setLocation("/clients")}
       onSave={async (name, data) => {
         try {
