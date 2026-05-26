@@ -58,6 +58,7 @@ export const calculatorSchema = z.object({
   emergencyFundMonths: z.coerce.number().min(0).max(24),
   inflationRate: z.coerce.number().min(0).max(10),
   investmentReturnRate: z.coerce.number().min(0).max(15),
+  criticalIllnessIncomeMultiple: z.coerce.number().min(0).max(10),
 });
 
 export type CalculatorData = z.infer<typeof calculatorSchema>;
@@ -151,4 +152,5 @@ export const defaultValues: CalculatorData = {
   emergencyFundMonths: 6,
   inflationRate: 2.5,
   investmentReturnRate: 5.5,
+  criticalIllnessIncomeMultiple: 2,
 };

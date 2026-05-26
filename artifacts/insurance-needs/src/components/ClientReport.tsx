@@ -305,7 +305,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
             need={formatCurrency(r.criticalIllnessNeed)}
             inForce={formatCurrency(data.clientCriticalIllness)}
             gap={formatCurrency(r.criticalIllnessGap)}
-            note="Targets 2× annual income to cover treatment, recovery time, and lifestyle costs."
+            note={`Targets ${data.criticalIllnessIncomeMultiple.toFixed(1)}× annual income to cover treatment, recovery time, and lifestyle costs.`}
           />
         </div>
       </section>

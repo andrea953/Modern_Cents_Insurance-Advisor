@@ -11,6 +11,7 @@ export function GoalsForm() {
   const months = watch("emergencyFundMonths");
   const inflation = watch("inflationRate");
   const returns = watch("investmentReturnRate");
+  const ciMultiple = watch("criticalIllnessIncomeMultiple");
 
   return (
     <Section
@@ -70,6 +71,26 @@ export function GoalsForm() {
             name="investmentReturnRate"
             render={({ field }) => (
               <Slider min={0} max={15} step={0.5} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
+            )}
+          />
+        </Field>
+
+        <Field
+          label={`Critical illness — ${(Number(ciMultiple) || 0).toFixed(1)}× annual income`}
+          hint="Lump-sum target as a multiple of income (industry guidance: 1–3×)"
+        >
+          <Controller
+            control={control}
+            name="criticalIllnessIncomeMultiple"
+            render={({ field }) => (
+              <Slider
+                min={0}
+                max={10}
+                step={0.5}
+                value={[Number(field.value) || 0]}
+                onValueChange={(v) => field.onChange(v[0])}
+                className="pt-2"
+              />
             )}
           />
         </Field>

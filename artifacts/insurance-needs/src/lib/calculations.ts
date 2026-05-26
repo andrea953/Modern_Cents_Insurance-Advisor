@@ -58,8 +58,8 @@ export function calculateNeeds(data: CalculatorData): CalculationResults {
   const disabilityNeedMonthly = (data.clientIncome / 12) * 0.66;
   const disabilityGapMonthly = Math.max(0, disabilityNeedMonthly - data.clientDisabilityMonthly);
 
-  // Critical Illness (2 years income typical)
-  const criticalIllnessNeed = data.clientIncome * 2;
+  // Critical Illness (multiple of annual income, configurable in 0.5 increments)
+  const criticalIllnessNeed = data.clientIncome * data.criticalIllnessIncomeMultiple;
   const criticalIllnessGap = Math.max(0, criticalIllnessNeed - data.clientCriticalIllness);
 
   return {

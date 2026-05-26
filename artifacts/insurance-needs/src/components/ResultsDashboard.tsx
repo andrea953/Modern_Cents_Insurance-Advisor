@@ -274,7 +274,7 @@ export function ResultsDashboard() {
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Row label="Recommended lump sum" value={formatCurrency(results.criticalIllnessNeed)} hint="2× annual income" />
+            <Row label="Recommended lump sum" value={formatCurrency(results.criticalIllnessNeed)} hint={`${data.criticalIllnessIncomeMultiple.toFixed(1)}× annual income`} />
             <Row label="Currently in force" value={formatCurrency(data.clientCriticalIllness)} />
             <Separator />
             <div className="flex items-center justify-between">
