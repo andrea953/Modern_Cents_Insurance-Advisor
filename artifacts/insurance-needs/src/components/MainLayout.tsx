@@ -4,7 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { calculatorSchema, defaultValues, CalculatorData } from "@/lib/schema";
 import { useTheme } from "@/components/theme-provider";
 import { useCurrency } from "@/components/currency-provider";
-import { Moon, Sun, Printer, ArrowLeft, Save, Check } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Moon, Sun, Printer, ArrowLeft, Save, Check, AlertTriangle } from "lucide-react";
 import logoUrl from "@assets/Big_logo_1779807447253.png";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -50,6 +51,7 @@ export function MainLayout({
 }: ClientEditorProps) {
   const { theme, setTheme } = useTheme();
   const { currency, setCurrency } = useCurrency();
+  const { toast } = useToast();
   const [activeId, setActiveId] = useState<string>(NAV_SECTIONS[0]!.id);
   const [tab, setTab] = useState<string>("inputs");
   const [name, setName] = useState(initialName);
@@ -60,6 +62,8 @@ export function MainLayout({
     defaultValues: { ...defaultValues, ...initialData },
     mode: "onChange",
   });
+  const { formState } = methods;
+  const errorCount = Object.keys(formState.errors).length;
 
   useEffect(() => {
     if (tab !== "inputs") return;
@@ -80,11 +84,26 @@ export function MainLayout({
   }, [tab]);
 
   const handleSave = async () => {
+    // Validate to surface errors inline, but do NOT block the save.
+    // Drafts with invalid fields should still persist so users never lose work.
     const valid = await methods.trigger();
-    if (!valid) return;
-    await onSave(name.trim() || "Untitled client", methods.getValues());
-    setSavedAt(Date.now());
-    setTimeout(() => setSavedAt(null), 2200);
+    try {
+      await onSave(name.trim() || "Untitled client", methods.getValues());
+      setSavedAt(Date.now());
+      setTimeout(() => setSavedAt(null), 2200);
+      if (!valid) {
+        const errs = methods.formState.errors;
+        const firstField = Object.keys(errs)[0];
+        toast({
+          title: "Saved with warnings",
+          description: firstField
+            ? `Check the highlighted fields (e.g. "${firstField}") before generating the final report.`
+            : "Some fields need attention before generating the final report.",
+        });
+      }
+    } catch {
+      // mutation error already surfaces a toast via ClientEditorPage onError
+    }
   };
 
   return (
@@ -127,6 +146,15 @@ export function MainLayout({
               <Button variant="outline" size="sm" onClick={() => window.print()}>
                 <Printer className="w-3.5 h-3.5 mr-1.5" /> Print
               </Button>
+              {errorCount > 0 && (
+                <span
+                  className="hidden md:inline-flex items-center gap-1 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-full px-2 py-0.5 mr-1"
+                  title="Some fields need attention — you can still save"
+                >
+                  <AlertTriangle className="w-3 h-3" />
+                  {errorCount} {errorCount === 1 ? "field needs attention" : "fields need attention"}
+                </span>
+              )}
               <Button size="sm" onClick={handleSave} disabled={isSaving} className="ml-1">
                 {savedAt ? <Check className="w-3.5 h-3.5 mr-1.5" /> : <Save className="w-3.5 h-3.5 mr-1.5" />}
                 {savedAt ? "Saved" : isSaving ? "Saving…" : "Save"}
