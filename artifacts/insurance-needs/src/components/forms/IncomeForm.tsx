@@ -1,0 +1,47 @@
+import { Controller, useFormContext } from "react-hook-form";
+import { Slider } from "@/components/ui/slider";
+import { CalculatorData } from "@/lib/schema";
+import { Section, Field } from "./Section";
+import { CurrencyInput } from "./CurrencyInput";
+
+export function IncomeForm() {
+  const { control, watch } = useFormContext<CalculatorData>();
+  const growth = watch("incomeGrowthRate");
+  return (
+    <Section
+      id="income"
+      number={3}
+      title="Income"
+      description="Current household income from all sources."
+    >
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <Field label="Client annual employment income">
+          <CurrencyInput name="clientIncome" />
+        </Field>
+        <Field label="Other income" hint="Rental, business, pension">
+          <CurrencyInput name="otherIncome" />
+        </Field>
+        <Field
+          label={`Expected income growth rate — ${growth?.toFixed(1) ?? 0}%`}
+          hint="Used to inflate future earnings"
+          className="md:col-span-2"
+        >
+          <Controller
+            control={control}
+            name="incomeGrowthRate"
+            render={({ field }) => (
+              <Slider
+                min={0}
+                max={10}
+                step={0.5}
+                value={[Number(field.value) || 0]}
+                onValueChange={(v) => field.onChange(v[0])}
+                className="pt-2"
+              />
+            )}
+          />
+        </Field>
+      </div>
+    </Section>
+  );
+}

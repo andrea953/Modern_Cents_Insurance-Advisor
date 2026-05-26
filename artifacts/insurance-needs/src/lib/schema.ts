@@ -1,0 +1,118 @@
+import { z } from "zod";
+
+export const childSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  age: z.coerce.number().min(0).max(30),
+  independenceAge: z.coerce.number().min(18).max(30).default(22),
+});
+
+export const debtSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  balance: z.coerce.number().min(0),
+  monthlyPayment: z.coerce.number().min(0),
+});
+
+export const calculatorSchema = z.object({
+  // 1. Client Profile
+  clientName: z.string(),
+  clientAge: z.coerce.number().min(18).max(100),
+  gender: z.enum(["male", "female", "other"]),
+  maritalStatus: z.enum(["single", "married", "common_law", "divorced", "widowed"]),
+  province: z.string(),
+  retirementAge: z.coerce.number().min(50).max(80),
+  smokerStatus: z.boolean(),
+
+  // 2. Family & Dependents
+  hasSpouse: z.boolean(),
+  spouseName: z.string(),
+  spouseAge: z.coerce.number().min(18).max(100),
+  spouseIncome: z.coerce.number().min(0),
+  spouseRetirementAge: z.coerce.number().min(50).max(80),
+  children: z.array(childSchema),
+
+  // 3. Income
+  clientIncome: z.coerce.number().min(0),
+  otherIncome: z.coerce.number().min(0),
+  incomeGrowthRate: z.coerce.number().min(0).max(15),
+
+  // 4. Assets & Savings
+  cashSavings: z.coerce.number().min(0),
+  nonRegisteredInvestments: z.coerce.number().min(0),
+  registeredInvestments: z.coerce.number().min(0),
+  taxFreeInvestments: z.coerce.number().min(0),
+  realEstatePrimary: z.coerce.number().min(0),
+  realEstateOther: z.coerce.number().min(0),
+  otherAssets: z.coerce.number().min(0),
+
+  // 5. Liabilities
+  mortgageBalance: z.coerce.number().min(0),
+  otherDebts: z.array(debtSchema),
+  finalExpenses: z.coerce.number().min(0),
+
+  // 6. Existing Coverage
+  clientLifeInsurance: z.coerce.number().min(0),
+  spouseLifeInsurance: z.coerce.number().min(0),
+  clientDisabilityMonthly: z.coerce.number().min(0),
+  clientCriticalIllness: z.coerce.number().min(0),
+
+  // 7. Goals & Assumptions
+  educationFundPerChild: z.coerce.number().min(0),
+  incomeReplacementYears: z.coerce.number().min(1).max(40),
+  incomeReplacementPercent: z.coerce.number().min(10).max(100),
+  emergencyFundMonths: z.coerce.number().min(0).max(24),
+  inflationRate: z.coerce.number().min(0).max(10),
+  investmentReturnRate: z.coerce.number().min(0).max(15),
+});
+
+export type CalculatorData = z.infer<typeof calculatorSchema>;
+
+export const defaultValues: CalculatorData = {
+  clientName: "Alex",
+  clientAge: 35,
+  gender: "other",
+  maritalStatus: "married",
+  province: "ON",
+  retirementAge: 65,
+  smokerStatus: false,
+  
+  hasSpouse: true,
+  spouseName: "Sam",
+  spouseAge: 34,
+  spouseIncome: 75000,
+  spouseRetirementAge: 65,
+  children: [
+    { id: "1", name: "Jordan", age: 5, independenceAge: 22 }
+  ],
+
+  clientIncome: 95000,
+  otherIncome: 0,
+  incomeGrowthRate: 3,
+
+  cashSavings: 25000,
+  nonRegisteredInvestments: 10000,
+  registeredInvestments: 85000,
+  taxFreeInvestments: 35000,
+  realEstatePrimary: 650000,
+  realEstateOther: 0,
+  otherAssets: 15000,
+
+  mortgageBalance: 420000,
+  otherDebts: [
+    { id: "1", name: "Car Loan", balance: 18000, monthlyPayment: 450 }
+  ],
+  finalExpenses: 25000,
+
+  clientLifeInsurance: 100000,
+  spouseLifeInsurance: 50000,
+  clientDisabilityMonthly: 0,
+  clientCriticalIllness: 0,
+
+  educationFundPerChild: 80000,
+  incomeReplacementYears: 10,
+  incomeReplacementPercent: 70,
+  emergencyFundMonths: 6,
+  inflationRate: 2.5,
+  investmentReturnRate: 5.5,
+};

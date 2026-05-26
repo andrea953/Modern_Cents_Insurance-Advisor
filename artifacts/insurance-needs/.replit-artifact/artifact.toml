@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Insurance Needs Analysis"
+version = "1.0.0"
+id = "artifacts/insurance-needs"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25615
+
+[services.development]
+run = "pnpm --filter @workspace/insurance-needs run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/insurance-needs", "run", "build" ]
+publicDir = "artifacts/insurance-needs/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "25615"
+BASE_PATH = "/"
