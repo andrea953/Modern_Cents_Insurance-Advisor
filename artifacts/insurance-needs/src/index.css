@@ -241,6 +241,16 @@
   font-feature-settings: "ss01", "ss02";
 }
 
+/* Ensure background colors, badge pills, progress bars, and accent
+   rows render in Print-to-PDF without requiring the user to manually
+   toggle "Background graphics" in the browser print dialog. */
+.report-doc,
+.report-doc * {
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+  color-adjust: exact !important;
+}
+
 @media print {
   @page {
     size: Letter;
@@ -250,6 +260,8 @@
   body {
     background: white !important;
     color: black !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   .no-print {
     display: none !important;
@@ -281,6 +293,11 @@
   /* Avoid breaking immediately after headers */
   h1, h2, h3 {
     page-break-after: avoid;
+  }
+  /* Keep coverage cards, recommendation rows, and signature block together */
+  .report-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
 
