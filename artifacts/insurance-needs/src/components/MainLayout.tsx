@@ -4,11 +4,12 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { calculatorSchema, defaultValues, CalculatorData } from "@/lib/schema";
 import { useTheme } from "@/components/theme-provider";
 import { useCurrency } from "@/components/currency-provider";
-import { Moon, Sun, Printer } from "lucide-react";
+import { Moon, Sun, Printer, ArrowLeft, Save, Check } from "lucide-react";
 import logoUrl from "@assets/Big_logo_1779807447253.png";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
 import { ClientProfileForm } from "@/components/forms/ClientProfileForm";
 import { FamilyForm } from "@/components/forms/FamilyForm";
 import { IncomeForm } from "@/components/forms/IncomeForm";
@@ -28,45 +29,36 @@ const NAV_SECTIONS = [
   { id: "goals", label: "Goals & assumptions" },
 ];
 
-const STORAGE_KEY = "modern-cents-data";
-
-function loadInitial(): CalculatorData {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return defaultValues;
-    const parsed = JSON.parse(saved);
-    const validated = calculatorSchema.safeParse(parsed);
-    return validated.success ? validated.data : defaultValues;
-  } catch {
-    return defaultValues;
-  }
+export interface ClientEditorProps {
+  clientId: string;
+  initialName: string;
+  initialData?: Partial<CalculatorData>;
+  onBack: () => void;
+  onSave: (name: string, data: CalculatorData) => Promise<void> | void;
+  isSaving?: boolean;
+  rightSlot?: React.ReactNode;
 }
 
-export function MainLayout() {
+export function MainLayout({
+  initialName,
+  initialData,
+  onBack,
+  onSave,
+  isSaving,
+  rightSlot,
+}: ClientEditorProps) {
   const { theme, setTheme } = useTheme();
   const { currency, setCurrency } = useCurrency();
   const [activeId, setActiveId] = useState<string>(NAV_SECTIONS[0]!.id);
   const [tab, setTab] = useState<string>("inputs");
+  const [name, setName] = useState(initialName);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
 
   const methods = useForm<CalculatorData>({
     resolver: zodResolver(calculatorSchema),
-    defaultValues: loadInitial(),
+    defaultValues: { ...defaultValues, ...initialData },
     mode: "onChange",
   });
-
-  const { watch } = methods;
-  const values = watch();
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(values));
-      } catch {
-        // ignore quota errors
-      }
-    }, 400);
-    return () => clearTimeout(t);
-  }, [values]);
 
   useEffect(() => {
     if (tab !== "inputs") return;
@@ -77,7 +69,7 @@ export function MainLayout() {
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
         if (visible[0]) setActiveId(visible[0].target.id);
       },
-      { rootMargin: "-30% 0px -60% 0px", threshold: [0, 0.25, 0.5, 0.75, 1] }
+      { rootMargin: "-30% 0px -60% 0px", threshold: [0, 0.25, 0.5, 0.75, 1] },
     );
     NAV_SECTIONS.forEach((s) => {
       const el = document.getElementById(s.id);
@@ -86,33 +78,32 @@ export function MainLayout() {
     return () => observer.disconnect();
   }, [tab]);
 
-  const handleReset = () => {
-    if (window.confirm("Reset all inputs to the example defaults?")) {
-      methods.reset(defaultValues);
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-      } catch {
-        // ignore
-      }
-    }
+  const handleSave = async () => {
+    const valid = await methods.trigger();
+    if (!valid) return;
+    await onSave(name.trim() || "Untitled client", methods.getValues());
+    setSavedAt(Date.now());
+    setTimeout(() => setSavedAt(null), 2200);
   };
 
   return (
     <FormProvider {...methods}>
       <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
         <header className="sticky top-0 z-20 bg-background/85 backdrop-blur border-b border-border no-print">
-          <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <img
-                src={logoUrl}
-                alt="Modern CENTS"
-                className="w-10 h-10 rounded-lg shadow-sm object-cover"
-              />
-              <div>
-                <h1 className="font-display font-semibold text-lg leading-tight tracking-tight">
-                  Modern <span className="text-primary">CENTS</span>
-                </h1>
-                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest">Insurance needs analysis</p>
+          <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 min-w-0">
+              <Button variant="ghost" size="icon" onClick={onBack} aria-label="Back to clients" className="text-muted-foreground hover:text-foreground shrink-0">
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+              <img src={logoUrl} alt="Modern CENTS" className="w-9 h-9 rounded-lg shadow-sm object-cover shrink-0" />
+              <div className="min-w-0">
+                <Input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Client analysis name"
+                  className="font-display font-semibold text-base h-8 border-transparent shadow-none px-2 -ml-2 hover:border-border focus-visible:border-border bg-transparent"
+                />
+                <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest pl-0.5">Modern CENTS</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
@@ -128,22 +119,18 @@ export function MainLayout() {
                   </button>
                 ))}
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-                className="text-muted-foreground hover:text-foreground"
-                aria-label="Toggle theme"
-              >
+              <Button variant="ghost" size="icon" onClick={() => setTheme(theme === "light" ? "dark" : "light")} className="text-muted-foreground hover:text-foreground" aria-label="Toggle theme">
                 {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
               </Button>
               <Separator orientation="vertical" className="h-6 mx-1" />
-              <Button variant="ghost" size="sm" onClick={handleReset} className="text-muted-foreground hover:text-destructive">
-                Reset
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => window.print()} className="ml-1">
+              <Button variant="outline" size="sm" onClick={() => window.print()}>
                 <Printer className="w-3.5 h-3.5 mr-1.5" /> Print
               </Button>
+              <Button size="sm" onClick={handleSave} disabled={isSaving} className="ml-1">
+                {savedAt ? <Check className="w-3.5 h-3.5 mr-1.5" /> : <Save className="w-3.5 h-3.5 mr-1.5" />}
+                {savedAt ? "Saved" : isSaving ? "Saving…" : "Save"}
+              </Button>
+              {rightSlot}
             </div>
           </div>
         </header>
@@ -157,7 +144,7 @@ export function MainLayout() {
                 </h2>
                 <p className="text-sm text-muted-foreground mt-1 max-w-xl">
                   {tab === "inputs"
-                    ? "Numbers update live as you type. Your inputs are saved automatically to this browser."
+                    ? "Numbers update live as you type. Hit save when you're ready to lock it in."
                     : "Capital needs methodology. Coverage gaps shown for life, disability, and critical illness."}
                 </p>
               </div>
@@ -182,17 +169,11 @@ export function MainLayout() {
                             document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
                           }}
                           className={`relative px-3 py-2 rounded-md transition-colors ${
-                            active
-                              ? "text-primary font-medium"
-                              : "text-muted-foreground hover:text-foreground"
+                            active ? "text-primary font-medium" : "text-muted-foreground hover:text-foreground"
                           }`}
                         >
-                          {active && (
-                            <span className="absolute -left-[17px] top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r" />
-                          )}
-                          <span className="font-mono text-[10px] tabular-nums mr-2 opacity-60">
-                            0{i + 1}
-                          </span>
+                          {active && <span className="absolute -left-[17px] top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r" />}
+                          <span className="font-mono text-[10px] tabular-nums mr-2 opacity-60">0{i + 1}</span>
                           {s.label}
                         </a>
                       );
@@ -209,12 +190,7 @@ export function MainLayout() {
                   <CoverageForm />
                   <GoalsForm />
                   <div className="pt-4">
-                    <Button
-                      type="button"
-                      size="lg"
-                      className="w-full sm:w-auto"
-                      onClick={() => setTab("results")}
-                    >
+                    <Button type="button" size="lg" className="w-full sm:w-auto" onClick={() => setTab("results")}>
                       See recommendations →
                     </Button>
                   </div>
