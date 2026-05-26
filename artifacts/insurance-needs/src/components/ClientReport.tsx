@@ -229,7 +229,10 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
               <p className="font-sans text-[10px] tracking-[0.18em] uppercase text-neutral-500">
                 Modern CENTS
               </p>
-              <p className="font-sans text-sm font-semibold">Insurance Needs Analysis</p>
+              <p className="font-sans text-sm font-semibold">
+                Insurance Needs Analysis
+                {householdName ? ` for ${householdName}` : ""}
+              </p>
             </div>
           </div>
           <div className="text-right font-sans text-xs text-neutral-600">
