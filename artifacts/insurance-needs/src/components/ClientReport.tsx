@@ -446,22 +446,6 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
         </ol>
       </section>
 
-      {/* Signature block */}
-      <section className="mt-10 grid grid-cols-2 gap-10 report-break-avoid">
-        <div>
-          <div className="border-b border-neutral-400 h-10" />
-          <p className="font-sans text-[10px] uppercase tracking-wider text-neutral-500 mt-1.5">
-            Client signature
-          </p>
-        </div>
-        <div>
-          <div className="border-b border-neutral-400 h-10" />
-          <p className="font-sans text-[10px] uppercase tracking-wider text-neutral-500 mt-1.5">
-            Date
-          </p>
-        </div>
-      </section>
-
       {/* Disclaimer */}
       <footer className="mt-10 pt-4 border-t border-neutral-300 text-[10px] text-neutral-500 leading-relaxed">
         This analysis is illustrative and uses the capital needs methodology. It is not a contract
