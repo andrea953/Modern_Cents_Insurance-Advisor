@@ -117,7 +117,7 @@ function buildKeyFindings(
 
   if (r.criticalIllnessGap > 0) {
     findings.push(
-      `No or limited critical illness protection in place; a covered diagnosis could create ${formatCurrency(r.criticalIllnessGap)} of out-of-pocket exposure.`,
+      `Critical illness coverage gap of ${formatCurrency(r.criticalIllnessGap)} relative to the ${data.criticalIllnessIncomeMultiple.toFixed(1)}× annual income target — a covered diagnosis would leave the household reliant on savings and income to bridge treatment and recovery.`,
     );
   }
 
