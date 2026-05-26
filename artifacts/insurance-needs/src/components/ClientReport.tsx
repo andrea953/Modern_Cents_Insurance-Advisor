@@ -245,6 +245,15 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
             {data.clientName || "—"}, age {data.clientAge}
           </Field>
           <Field label="Annual income">{formatCurrency(data.clientIncome)}</Field>
+          {(data.spouseName.trim() || data.spouseIncome > 0) && (
+            <>
+              <Field label="Spouse">{data.spouseName.trim() || "—"}</Field>
+              <Field label="Spouse income">{formatCurrency(data.spouseIncome)}</Field>
+              <Field label="Household income">
+                {formatCurrency(data.clientIncome + data.spouseIncome)}
+              </Field>
+            </>
+          )}
           <Field label="Dependents">
             {data.children.length === 0
               ? "None"

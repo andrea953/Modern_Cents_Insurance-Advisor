@@ -3,7 +3,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
 import { CalculatorData } from "@/lib/schema";
-import { Section } from "./Section";
+import { Section, Field } from "./Section";
+import { CurrencyInput } from "./CurrencyInput";
 
 export function FamilyForm() {
   const { register, control } = useFormContext<CalculatorData>();
@@ -17,6 +18,21 @@ export function FamilyForm() {
       description="People who rely on this income."
     >
       <div className="space-y-6">
+        <div className="pt-2">
+          <h4 className="text-sm font-semibold mb-3">Spouse / partner</h4>
+          <p className="text-xs text-muted-foreground -mt-2 mb-3">
+            Optional — listed in the report for context. Not included in the capital needs calculation.
+          </p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <Field label="Spouse name" htmlFor="spouseName">
+              <Input id="spouseName" placeholder="—" {...register("spouseName")} />
+            </Field>
+            <Field label="Spouse annual income">
+              <CurrencyInput name="spouseIncome" />
+            </Field>
+          </div>
+        </div>
+
         <div className="pt-2">
           <div className="flex items-center justify-between mb-3">
             <div>

@@ -25,6 +25,10 @@ export const calculatorSchema = z.object({
   smokerStatus: z.boolean(),
 
   // 2. Family & Dependents
+  // spouseName / spouseIncome are informational only — shown in the report
+  // for context. They do not feed into the capital needs calculations.
+  spouseName: z.string(),
+  spouseIncome: z.coerce.number().min(0),
   children: z.array(childSchema),
 
   // 3. Income
@@ -123,6 +127,8 @@ export const defaultValues: CalculatorData = {
   retirementAge: 65,
   smokerStatus: false,
 
+  spouseName: "",
+  spouseIncome: 0,
   children: [],
 
   clientIncome: 95000,
