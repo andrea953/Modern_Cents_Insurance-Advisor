@@ -6,8 +6,10 @@ import {
   Show,
   useClerk,
   useAuth,
+  useUser,
   RedirectToSignIn,
 } from "@clerk/react";
+import { Button } from "@/components/ui/button";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import {
@@ -148,12 +150,68 @@ function HomeRedirect() {
   );
 }
 
+const ALLOWED_EMAIL_DOMAINS = (
+  import.meta.env.VITE_ALLOWED_EMAIL_DOMAINS || "moderncents.ca"
+)
+  .split(",")
+  .map((d: string) => d.trim().toLowerCase().replace(/^@/, ""))
+  .filter(Boolean);
+
+function emailIsAllowed(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const at = email.lastIndexOf("@");
+  if (at < 0) return false;
+  const host = email.slice(at + 1).toLowerCase();
+  return ALLOWED_EMAIL_DOMAINS.some(
+    (d: string) => host === d || host.endsWith(`.${d}`),
+  );
+}
+
+function AccessRestricted() {
+  const { signOut } = useClerk();
+  const { user } = useUser();
+  const email = user?.primaryEmailAddress?.emailAddress;
+  return (
+    <div className="min-h-[100dvh] flex items-center justify-center bg-background px-4">
+      <div className="max-w-md w-full bg-white rounded-2xl border border-border shadow-xl p-8 text-center">
+        <h1 className="font-display text-2xl font-semibold mb-2">
+          Access restricted
+        </h1>
+        <p className="text-sm text-muted-foreground mb-1">
+          This workspace is only available to authorized email addresses.
+        </p>
+        {email && (
+          <p className="text-xs text-muted-foreground mb-6">
+            You are signed in as <span className="font-medium">{email}</span>.
+          </p>
+        )}
+        <p className="text-xs text-muted-foreground mb-6">
+          Allowed: {ALLOWED_EMAIL_DOMAINS.map((d: string) => `@${d}`).join(", ")}
+        </p>
+        <Button onClick={() => signOut({ redirectUrl: basePath || "/" })}>
+          Sign out
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function AllowlistGate({ children }: { children: React.ReactNode }) {
+  const { isLoaded, user } = useUser();
+  if (!isLoaded) return <AuthLoading />;
+  const email = user?.primaryEmailAddress?.emailAddress;
+  if (!emailIsAllowed(email)) return <AccessRestricted />;
+  return <>{children}</>;
+}
+
 function Protected({ children }: { children: React.ReactNode }) {
   const { isLoaded } = useAuth();
   if (!isLoaded) return <AuthLoading />;
   return (
     <>
-      <Show when="signed-in">{children}</Show>
+      <Show when="signed-in">
+        <AllowlistGate>{children}</AllowlistGate>
+      </Show>
       <Show when="signed-out">
         <RedirectToSignIn />
       </Show>

@@ -8,6 +8,7 @@ import {
   clerkProxyMiddleware,
   getClerkProxyHost,
 } from "./middlewares/clerkProxyMiddleware";
+import { requireAllowedDomain } from "./middlewares/requireAllowedDomain";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
@@ -59,6 +60,6 @@ app.use(
   })),
 );
 
-app.use("/api", router);
+app.use("/api", requireAllowedDomain(), router);
 
 export default app;
