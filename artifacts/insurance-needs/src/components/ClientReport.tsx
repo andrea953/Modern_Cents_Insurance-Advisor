@@ -360,7 +360,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
       </section>
 
       {/* Household snapshot */}
-      <section className="mt-8">
+      <section className="mt-8 report-break-avoid">
         <SectionHeader number="02" title="Household snapshot" />
         <div className="grid grid-cols-2 gap-x-10 gap-y-2 text-[12.5px]">
           <Field label="Client">
@@ -393,10 +393,8 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
         </div>
       </section>
 
-      <div className="report-page-break" />
-
       {/* Capital needs breakdown */}
-      <section>
+      <section className="mt-8">
         <SectionHeader number="03" title="How your need was calculated" />
         <p className="text-[12.5px] text-neutral-700 mb-4 leading-relaxed">
           The capital needs methodology adds together the lump sums required to replace income,
@@ -488,7 +486,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
       </section>
 
       {/* Recommendations */}
-      <section>
+      <section className="mt-8">
         <SectionHeader number="05" title="Recommendations" />
         <p className="text-[12.5px] text-neutral-700 mb-4 leading-relaxed">
           The products below address the gaps identified in the analysis. Amounts are rounded for
