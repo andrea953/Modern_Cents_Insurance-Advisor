@@ -16,6 +16,7 @@ export function GoalsForm() {
   const years = watch("incomeReplacementYears");
   const pct = watch("incomeReplacementPercent");
   const replacementMethod = watch("incomeReplacementMethod");
+  const marginalTaxRate = watch("marginalTaxRate");
   const months = watch("emergencyFundMonths");
   const inflation = watch("inflationRate");
   const returns = watch("investmentReturnRate");
@@ -64,12 +65,26 @@ export function GoalsForm() {
         </Field>
 
         {replacementMethod === "lifestyle" ? (
-          <Field
-            label="Household lifestyle to replace (per year)"
-            hint="Annual after-tax lifestyle the household needs maintained, less any continuing income"
-          >
-            <CurrencyInput name="householdLifestyleAmount" />
-          </Field>
+          <>
+            <Field
+              label="Household lifestyle to replace (per year)"
+              hint="Annual after-tax lifestyle the household needs maintained, less any continuing income"
+            >
+              <CurrencyInput name="householdLifestyleAmount" />
+            </Field>
+            <Field
+              label={`Marginal tax rate — ${(Number(marginalTaxRate) || 0).toFixed(0)}%`}
+              hint="Converts pre-tax continuing income to after-tax to match the lifestyle figure"
+            >
+              <Controller
+                control={control}
+                name="marginalTaxRate"
+                render={({ field }) => (
+                  <Slider min={0} max={60} step={1} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
+                )}
+              />
+            </Field>
+          </>
         ) : (
           <Field label={`Income replacement — ${pct}%`} hint="Typically 60–75% of pre-tax income">
             <Controller

@@ -421,7 +421,9 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
                       : `${data.incomeReplacementPercent}% of income`
                   } × ${data.incomeReplacementYears} yrs${
                     s.survivorIncome + s.continuingIncome > 0
-                      ? `, less ${formatCurrency(s.survivorIncome + s.continuingIncome)}/yr continuing income`
+                      ? `, less ${formatCurrency(s.survivorIncome + s.continuingIncome)}/yr ${
+                          data.incomeReplacementMethod === "lifestyle" ? "after-tax " : ""
+                        }continuing income`
                       : ""
                   }`}
                   value={s.breakdown.incomeReplacement}

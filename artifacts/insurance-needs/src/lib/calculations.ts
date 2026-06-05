@@ -105,10 +105,18 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     data.incomeReplacementMethod === "lifestyle"
       ? data.householdLifestyleAmount
       : income * (data.incomeReplacementPercent / 100);
-  const survivorCredit = partnered ? survivorIncome : 0;
+  // In "lifestyle" mode the target is an after-tax spending figure, so the
+  // pre-tax continuing income credited against it must be converted to
+  // after-tax. In "income" mode both sides are pre-tax, so no adjustment.
+  const incomeToAfterTax =
+    data.incomeReplacementMethod === "lifestyle"
+      ? 1 - Math.min(1, Math.max(0, data.marginalTaxRate / 100))
+      : 1;
+  const survivorCredit = (partnered ? survivorIncome : 0) * incomeToAfterTax;
+  const continuingCredit = data.otherIncome * incomeToAfterTax;
   const annualShortfall = Math.max(
     0,
-    replacementTarget - survivorCredit - data.otherIncome,
+    replacementTarget - survivorCredit - continuingCredit,
   );
   const incomeReplacementNeed = annualShortfall * data.incomeReplacementYears;
 
@@ -154,7 +162,7 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     name,
     income,
     survivorIncome: survivorCredit,
-    continuingIncome: data.otherIncome,
+    continuingIncome: continuingCredit,
     lifeNeed,
     lifeInForce,
     lifeGap,
