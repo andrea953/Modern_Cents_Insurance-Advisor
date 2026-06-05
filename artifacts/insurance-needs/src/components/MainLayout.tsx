@@ -118,6 +118,21 @@ export function MainLayout({
     }
   };
 
+  const handlePrint = () => {
+    // Browsers use document.title as the default Save-as-PDF filename.
+    const clientName = (methods.getValues("clientName") || "").trim();
+    const previousTitle = document.title;
+    document.title = clientName
+      ? `Modern CENTS — Insurance Needs Analysis for ${clientName}`
+      : "Modern CENTS — Insurance Needs Analysis";
+    const restore = () => {
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", restore);
+    };
+    window.addEventListener("afterprint", restore);
+    window.print();
+  };
+
   return (
     <FormProvider {...methods}>
       <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
@@ -162,7 +177,7 @@ export function MainLayout({
                 {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
               </Button>
               <Separator orientation="vertical" className="h-6 mx-1" />
-              <Button variant="outline" size="sm" onClick={() => window.print()}>
+              <Button variant="outline" size="sm" onClick={handlePrint}>
                 <Printer className="w-3.5 h-3.5 mr-1.5" /> Print
               </Button>
               {errorCount > 0 && (

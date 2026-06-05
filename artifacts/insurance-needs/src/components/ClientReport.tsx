@@ -393,10 +393,10 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
               className="border border-neutral-300 rounded-md p-4 report-break-avoid"
             >
               <div className="flex items-start justify-between gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span
-                      className={`font-sans text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full border ${
+                      className={`font-sans text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full border shrink-0 ${
                         rec.priority === "Priority"
                           ? "border-[#7c5cff] text-[#5b3fd4] bg-[#f0ecff]"
                           : rec.priority === "Recommended"
@@ -406,19 +406,19 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
                     >
                       {rec.priority}
                     </span>
-                    <h3 className="font-serif-display text-[15px] font-semibold">
+                    <h3 className="font-serif-display text-[15px] font-semibold break-words">
                       {rec.product}
                     </h3>
                   </div>
-                  <p className="text-[12.5px] text-neutral-700 leading-relaxed mt-1">
+                  <p className="text-[12.5px] text-neutral-700 leading-relaxed mt-1 break-words">
                     {rec.rationale}
                   </p>
                 </div>
-                <div className="text-right shrink-0">
+                <div className="text-right shrink-0 max-w-[36%]">
                   <p className="font-sans text-[10px] uppercase tracking-wider text-neutral-500">
                     Coverage
                   </p>
-                  <p className="font-serif-display text-[18px] font-semibold tabular-nums mt-0.5">
+                  <p className="font-serif-display text-[18px] font-semibold tabular-nums mt-0.5 break-words">
                     {rec.amount}
                   </p>
                 </div>

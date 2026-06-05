@@ -314,6 +314,12 @@
     margin: 0 !important;
     padding: 0 !important;
   }
+  .report-doc {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+    overflow-wrap: break-word;
+  }
 }
 
 /* Allow the report to be previewed on-screen in a print-like frame */
