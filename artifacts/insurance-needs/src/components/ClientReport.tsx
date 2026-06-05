@@ -406,7 +406,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
         </p>
         <div className={r.isJoint ? "space-y-6" : ""}>
           {scenarios.map((s) => (
-            <div key={s.role}>
+            <div key={s.role} className="report-break-avoid">
               {r.isJoint && (
                 <h3 className="font-serif-display text-[15px] font-semibold mb-2">
                   If {s.name} dies
@@ -452,7 +452,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
             const inForceDisability = s.disabilityInForceMonthly;
             const inForceCI = s.criticalIllnessInForce;
             return (
-              <div key={s.role} className="space-y-4">
+              <div key={s.role} className="space-y-4 report-break-avoid">
                 {r.isJoint && (
                   <h3 className="font-serif-display text-[15px] font-semibold">
                     {s.name}
@@ -486,8 +486,6 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
           })}
         </div>
       </section>
-
-      <div className="report-page-break" />
 
       {/* Recommendations */}
       <section>
