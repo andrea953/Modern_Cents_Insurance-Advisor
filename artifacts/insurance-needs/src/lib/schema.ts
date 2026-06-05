@@ -77,10 +77,13 @@ export const calculatorSchema = z.object({
   //    credited in both modes.
   incomeReplacementMethod: z.enum(["income", "lifestyle"]).default("income"),
   householdLifestyleAmount: z.coerce.number().min(0),
-  // Marginal tax rate used to convert pre-tax continuing income (survivor +
-  // other income) to after-tax when crediting it against the after-tax
-  // household lifestyle target. Only applied in "lifestyle" mode.
-  marginalTaxRate: z.coerce.number().min(0).max(60),
+  // Marginal tax rates used to convert pre-tax continuing income to after-tax
+  // when crediting it against the after-tax household lifestyle target (only
+  // applied in "lifestyle" mode). Each death scenario uses the SURVIVOR's own
+  // rate: when the client dies the spouse survives (spouse rate); when the
+  // spouse dies the client survives (client rate).
+  clientMarginalTaxRate: z.coerce.number().min(0).max(60),
+  spouseMarginalTaxRate: z.coerce.number().min(0).max(60),
   incomeReplacementYears: z.coerce.number().min(1).max(40),
   incomeReplacementPercent: z.coerce.number().min(10).max(100),
   emergencyFundMonths: z.coerce.number().min(0).max(24),
@@ -127,6 +130,16 @@ export function coerceCalculatorData(raw: unknown): CalculatorData {
     legacy.spouseDisabilityTaxableMonthly == null
   ) {
     migrated.spouseDisabilityNonTaxableMonthly = legacy.spouseDisabilityMonthly;
+  }
+  // Migration: a single `marginalTaxRate` was previously used for both spouses.
+  // Map it onto each per-spouse rate when the new fields are absent.
+  if (legacy.marginalTaxRate != null) {
+    if (legacy.clientMarginalTaxRate == null) {
+      migrated.clientMarginalTaxRate = legacy.marginalTaxRate;
+    }
+    if (legacy.spouseMarginalTaxRate == null) {
+      migrated.spouseMarginalTaxRate = legacy.marginalTaxRate;
+    }
   }
 
   const merged = { ...defaultValues, ...(migrated as Partial<CalculatorData>) };
@@ -211,7 +224,8 @@ export const defaultValues: CalculatorData = {
   educationFundPerChild: 80000,
   incomeReplacementMethod: "income",
   householdLifestyleAmount: 60000,
-  marginalTaxRate: 30,
+  clientMarginalTaxRate: 30,
+  spouseMarginalTaxRate: 30,
   incomeReplacementYears: 10,
   incomeReplacementPercent: 70,
   emergencyFundMonths: 6,

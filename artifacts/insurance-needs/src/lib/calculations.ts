@@ -107,10 +107,19 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
       : income * (data.incomeReplacementPercent / 100);
   // In "lifestyle" mode the target is an after-tax spending figure, so the
   // pre-tax continuing income credited against it must be converted to
-  // after-tax. In "income" mode both sides are pre-tax, so no adjustment.
+  // after-tax using the SURVIVOR's own marginal rate: when the client dies the
+  // spouse survives (spouse rate); when the spouse dies the client survives
+  // (client rate). For a single client there is no survivor, so the client's
+  // own rate is used for any other continuing income. In "income" mode both
+  // sides are pre-tax, so no adjustment.
+  const survivorMarginalRate = isClient
+    ? partnered
+      ? data.spouseMarginalTaxRate
+      : data.clientMarginalTaxRate
+    : data.clientMarginalTaxRate;
   const incomeToAfterTax =
     data.incomeReplacementMethod === "lifestyle"
-      ? 1 - Math.min(1, Math.max(0, data.marginalTaxRate / 100))
+      ? 1 - Math.min(1, Math.max(0, survivorMarginalRate / 100))
       : 1;
   const survivorCredit = (partnered ? survivorIncome : 0) * incomeToAfterTax;
   const continuingCredit = data.otherIncome * incomeToAfterTax;

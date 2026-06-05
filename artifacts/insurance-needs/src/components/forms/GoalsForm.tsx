@@ -16,7 +16,12 @@ export function GoalsForm() {
   const years = watch("incomeReplacementYears");
   const pct = watch("incomeReplacementPercent");
   const replacementMethod = watch("incomeReplacementMethod");
-  const marginalTaxRate = watch("marginalTaxRate");
+  const clientMarginalTaxRate = watch("clientMarginalTaxRate");
+  const spouseMarginalTaxRate = watch("spouseMarginalTaxRate");
+  const maritalStatus = watch("maritalStatus");
+  const partnered = maritalStatus === "married" || maritalStatus === "common_law";
+  const clientName = watch("clientName");
+  const spouseName = watch("spouseName");
   const months = watch("emergencyFundMonths");
   const inflation = watch("inflationRate");
   const returns = watch("investmentReturnRate");
@@ -73,17 +78,35 @@ export function GoalsForm() {
               <CurrencyInput name="householdLifestyleAmount" />
             </Field>
             <Field
-              label={`Marginal tax rate — ${(Number(marginalTaxRate) || 0).toFixed(0)}%`}
-              hint="Converts pre-tax continuing income to after-tax to match the lifestyle figure"
+              label={`Marginal tax rate (${clientName || "Client"}) — ${(Number(clientMarginalTaxRate) || 0).toFixed(0)}%`}
+              hint={
+                partnered
+                  ? `Applied to ${clientName || "the client"}'s income when they survive (i.e. if ${spouseName || "the spouse"} dies)`
+                  : "Converts pre-tax continuing income to after-tax to match the lifestyle figure"
+              }
             >
               <Controller
                 control={control}
-                name="marginalTaxRate"
+                name="clientMarginalTaxRate"
                 render={({ field }) => (
                   <Slider min={0} max={60} step={1} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
                 )}
               />
             </Field>
+            {partnered && (
+              <Field
+                label={`Marginal tax rate (${spouseName || "Spouse"}) — ${(Number(spouseMarginalTaxRate) || 0).toFixed(0)}%`}
+                hint={`Applied to ${spouseName || "the spouse"}'s income when they survive (i.e. if ${clientName || "the client"} dies)`}
+              >
+                <Controller
+                  control={control}
+                  name="spouseMarginalTaxRate"
+                  render={({ field }) => (
+                    <Slider min={0} max={60} step={1} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
+                  )}
+                />
+              </Field>
+            )}
           </>
         ) : (
           <Field label={`Income replacement — ${pct}%`} hint="Typically 60–75% of pre-tax income">
