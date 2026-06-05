@@ -19,8 +19,8 @@ export function IncomeForm() {
           <CurrencyInput name="clientIncome" />
         </Field>
         <Field
-          label="Continuing income after death"
-          hint="Annual income that keeps coming if the client dies — joint rental, survivor pension. Reduces the income to insure."
+          label="Other continuing income"
+          hint="Non-salary income that keeps coming after a death — joint rental, survivor pension. A surviving spouse's salary is handled automatically by the joint analysis."
         >
           <CurrencyInput name="otherIncome" />
         </Field>

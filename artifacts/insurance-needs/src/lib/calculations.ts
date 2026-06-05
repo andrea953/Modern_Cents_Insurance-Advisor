@@ -1,44 +1,116 @@
 import { CalculatorData } from "./schema";
 
+export interface ScenarioBreakdown {
+  incomeReplacement: number;
+  mortgage: number;
+  otherDebts: number;
+  finalExpenses: number;
+  education: number;
+  emergencyFund: number;
+  totalNeeds: number;
+  totalAssets: number;
+}
+
+/**
+ * A complete coverage analysis for one person — i.e. what would be required if
+ * THIS person died (life), plus their own disability and critical-illness
+ * needs.
+ */
+export interface CoverageScenario {
+  role: "client" | "spouse";
+  name: string;
+  income: number;
+  /** Survivor income credited against the income-replacement need (0 if single). */
+  survivorIncome: number;
+  /** Other continuing income (rental, survivor pension) credited against the need. */
+  continuingIncome: number;
+
+  lifeNeed: number;
+  lifeInForce: number;
+  lifeGap: number;
+
+  disabilityNeedMonthly: number;
+  disabilityInForceMonthly: number;
+  disabilityGapMonthly: number;
+
+  criticalIllnessNeed: number;
+  criticalIllnessInForce: number;
+  criticalIllnessGap: number;
+
+  breakdown: ScenarioBreakdown;
+}
+
 export interface CalculationResults {
+  // Client-facing aliases (back-compat) — mirror the client scenario.
   clientLifeNeed: number;
   clientLifeGap: number;
   disabilityNeedMonthly: number;
   disabilityGapMonthly: number;
   criticalIllnessNeed: number;
   criticalIllnessGap: number;
+  breakdown: ScenarioBreakdown;
 
-  breakdown: {
-    incomeReplacement: number;
-    mortgage: number;
-    otherDebts: number;
-    finalExpenses: number;
-    education: number;
-    emergencyFund: number;
-    totalNeeds: number;
-    totalAssets: number;
-  };
+  client: CoverageScenario;
+  /** Populated only for a joint (married / common-law) analysis. */
+  spouse: CoverageScenario | null;
+  isJoint: boolean;
 }
 
-export function calculateNeeds(data: CalculatorData): CalculationResults {
-  // Income replacement.
-  // The household needs to replace a percentage of the client's employment
-  // income. Income that continues after the client's death (joint rental,
-  // survivor pension, etc.) reduces the annual gap that must be insured.
-  const replacementIncomeClient = data.clientIncome * (data.incomeReplacementPercent / 100);
-  const annualIncomeShortfall = Math.max(0, replacementIncomeClient - data.otherIncome);
-  const incomeReplacementNeed = annualIncomeShortfall * data.incomeReplacementYears;
+/** True when the household should be analyzed jointly (two spouses). */
+export function hasPartner(data: CalculatorData): boolean {
+  return data.maritalStatus === "married" || data.maritalStatus === "common_law";
+}
 
-  // Debts
+// Liquid assets available to settle immediate needs. Excludes registered /
+// retirement assets (RRSP, 401k, IRA) — earmarked for retirement and taxed on
+// withdrawal — and real estate (the survivor's home).
+function liquidAssetsOf(data: CalculatorData): number {
+  return (
+    data.cashSavings +
+    data.nonRegisteredInvestments +
+    data.taxFreeInvestments +
+    data.otherAssets
+  );
+}
+
+function computeScenario(data: CalculatorData, role: "client" | "spouse"): CoverageScenario {
+  const isClient = role === "client";
+  const partnered = hasPartner(data);
+
+  const name = isClient
+    ? data.clientName || "Client"
+    : data.spouseName || "Spouse";
+  const income = isClient ? data.clientIncome : data.spouseIncome;
+  const survivorIncome = isClient ? data.spouseIncome : data.clientIncome;
+  const lifeInForce = isClient ? data.clientLifeInsurance : data.spouseLifeInsurance;
+  const disabilityInForceMonthly = isClient
+    ? data.clientDisabilityMonthly
+    : data.spouseDisabilityMonthly;
+  const criticalIllnessInForce = isClient
+    ? data.clientCriticalIllness
+    : data.spouseCriticalIllness;
+
+  // Income replacement: replace a percentage of the deceased's income, less
+  // income that continues for the survivor — the surviving partner's own
+  // income (joint method) plus any other continuing income (joint rental,
+  // survivor pension).
+  const replacementTarget = income * (data.incomeReplacementPercent / 100);
+  const survivorCredit = partnered ? survivorIncome : 0;
+  const annualShortfall = Math.max(
+    0,
+    replacementTarget - survivorCredit - data.otherIncome,
+  );
+  const incomeReplacementNeed = annualShortfall * data.incomeReplacementYears;
+
+  // Shared household obligations — funded in either death scenario.
   const totalOtherDebts = data.otherDebts.reduce((sum, debt) => sum + debt.balance, 0);
-
-  // Education — subtract money already earmarked (RESP / 529 etc.)
   const totalEducationTarget = data.children.length * data.educationFundPerChild;
   const educationNeed = Math.max(0, totalEducationTarget - data.existingEducationSavings);
 
-  // Emergency fund — based on client income alone
-  const monthlyIncome = data.clientIncome / 12;
-  const emergencyFundNeed = monthlyIncome * data.emergencyFundMonths;
+  // Emergency reserve sized on household income.
+  const householdMonthlyIncome =
+    (data.clientIncome + (partnered ? data.spouseIncome : 0)) / 12;
+  const emergencyFundNeed = householdMonthlyIncome * data.emergencyFundMonths;
 
   const totalNeeds =
     incomeReplacementNeed +
@@ -48,33 +120,33 @@ export function calculateNeeds(data: CalculatorData): CalculationResults {
     educationNeed +
     emergencyFundNeed;
 
-  // Liquid assets available to settle immediate needs.
-  // Excludes registered/retirement assets (RRSP, 401k, IRA) because they
-  // are earmarked for retirement income and typically carry tax on
-  // withdrawal. Also excludes real estate (survivor's home).
-  const liquidAssets =
-    data.cashSavings +
-    data.nonRegisteredInvestments +
-    data.taxFreeInvestments +
-    data.otherAssets;
+  const liquidAssets = liquidAssetsOf(data);
 
-  const clientLifeNeed = Math.max(0, totalNeeds - liquidAssets);
-  const clientLifeGap = Math.max(0, clientLifeNeed - data.clientLifeInsurance);
+  const lifeNeed = Math.max(0, totalNeeds - liquidAssets);
+  const lifeGap = Math.max(0, lifeNeed - lifeInForce);
 
-  // Disability
-  const disabilityNeedMonthly = (data.clientIncome / 12) * 0.66;
-  const disabilityGapMonthly = Math.max(0, disabilityNeedMonthly - data.clientDisabilityMonthly);
+  // Disability — this person's own income protection.
+  const disabilityNeedMonthly = (income / 12) * 0.66;
+  const disabilityGapMonthly = Math.max(0, disabilityNeedMonthly - disabilityInForceMonthly);
 
-  // Critical Illness (multiple of annual income, configurable in 0.5 increments)
-  const criticalIllnessNeed = data.clientIncome * data.criticalIllnessIncomeMultiple;
-  const criticalIllnessGap = Math.max(0, criticalIllnessNeed - data.clientCriticalIllness);
+  // Critical illness — multiple of this person's annual income.
+  const criticalIllnessNeed = income * data.criticalIllnessIncomeMultiple;
+  const criticalIllnessGap = Math.max(0, criticalIllnessNeed - criticalIllnessInForce);
 
   return {
-    clientLifeNeed,
-    clientLifeGap,
+    role,
+    name,
+    income,
+    survivorIncome: survivorCredit,
+    continuingIncome: data.otherIncome,
+    lifeNeed,
+    lifeInForce,
+    lifeGap,
     disabilityNeedMonthly,
+    disabilityInForceMonthly,
     disabilityGapMonthly,
     criticalIllnessNeed,
+    criticalIllnessInForce,
     criticalIllnessGap,
     breakdown: {
       incomeReplacement: incomeReplacementNeed,
@@ -86,5 +158,24 @@ export function calculateNeeds(data: CalculatorData): CalculationResults {
       totalNeeds,
       totalAssets: liquidAssets,
     },
+  };
+}
+
+export function calculateNeeds(data: CalculatorData): CalculationResults {
+  const isJoint = hasPartner(data);
+  const client = computeScenario(data, "client");
+  const spouse = isJoint ? computeScenario(data, "spouse") : null;
+
+  return {
+    clientLifeNeed: client.lifeNeed,
+    clientLifeGap: client.lifeGap,
+    disabilityNeedMonthly: client.disabilityNeedMonthly,
+    disabilityGapMonthly: client.disabilityGapMonthly,
+    criticalIllnessNeed: client.criticalIllnessNeed,
+    criticalIllnessGap: client.criticalIllnessGap,
+    breakdown: client.breakdown,
+    client,
+    spouse,
+    isJoint,
   };
 }

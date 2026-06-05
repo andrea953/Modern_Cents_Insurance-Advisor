@@ -1,6 +1,6 @@
 import { useFormContext } from "react-hook-form";
 import { CalculatorData, coerceCalculatorData } from "@/lib/schema";
-import { calculateNeeds, CalculationResults } from "@/lib/calculations";
+import { calculateNeeds, CalculationResults, CoverageScenario } from "@/lib/calculations";
 import { useCurrency } from "@/components/currency-provider";
 import logoUrl from "@assets/Big_logo_1779807447253.png";
 
@@ -9,8 +9,8 @@ function roundUp(n: number, step: number): number {
   return Math.ceil(n / step) * step;
 }
 
-function termSuggestion(youngestDependentAge: number | null, retirementAge: number, clientAge: number): string {
-  const yearsToRetirement = Math.max(0, retirementAge - clientAge);
+function termSuggestion(youngestDependentAge: number | null, retirementAge: number, age: number): string {
+  const yearsToRetirement = Math.max(0, retirementAge - age);
   const yearsToIndependence =
     youngestDependentAge != null ? Math.max(0, 22 - youngestDependentAge) : 0;
   const target = Math.max(yearsToRetirement, yearsToIndependence, 10);
@@ -18,6 +18,11 @@ function termSuggestion(youngestDependentAge: number | null, retirementAge: numb
   if (target <= 20) return "20-year term";
   if (target <= 30) return "30-year term";
   return "Permanent or 30-year term";
+}
+
+function firstNameOf(name: string, fallback: string): string {
+  const trimmed = (name || "").trim();
+  return trimmed ? trimmed.split(/\s+/)[0] : fallback;
 }
 
 interface Recommendation {
@@ -36,44 +41,53 @@ function buildRecommendations(
   const youngest = data.children.length
     ? Math.min(...data.children.map((c) => c.age))
     : null;
-  const term = termSuggestion(youngest, data.retirementAge, data.clientAge);
 
-  if (r.clientLifeGap > 0) {
-    const amount = roundUp(r.clientLifeGap, 25_000);
-    recs.push({
-      product: `${term} life insurance — ${data.clientName || "client"}`,
-      amount: formatCurrency(amount),
-      rationale: `Covers income replacement, debts, and ${data.children.length ? "education for dependents" : "final expenses"} in the event of death during working years.`,
-      priority: "Priority",
-    });
+  const scenarios: CoverageScenario[] = r.spouse ? [r.client, r.spouse] : [r.client];
+
+  for (const s of scenarios) {
+    const term =
+      s.role === "client"
+        ? termSuggestion(youngest, data.retirementAge, data.clientAge)
+        : termSuggestion(youngest, data.spouseRetirementAge, data.spouseAge);
+    const suffix = r.isJoint ? ` — ${s.name}` : ` — ${data.clientName || "client"}`;
+
+    if (s.lifeGap > 0) {
+      const amount = roundUp(s.lifeGap, 25_000);
+      recs.push({
+        product: `${term} life insurance${suffix}`,
+        amount: formatCurrency(amount),
+        rationale: `Covers income replacement, debts, and ${data.children.length ? "education for dependents" : "final expenses"} in the event of death during working years.`,
+        priority: "Priority",
+      });
+    }
+
+    if (s.disabilityGapMonthly > 0) {
+      const amount = roundUp(s.disabilityGapMonthly, 100);
+      recs.push({
+        product: `Long-term disability insurance${r.isJoint ? ` — ${s.name}` : ""}`,
+        amount: `${formatCurrency(amount)} / month`,
+        rationale: "Replaces ~66% of income if illness or injury prevents working for an extended period — statistically the most common claim before age 65.",
+        priority: "Priority",
+      });
+    }
+
+    if (s.criticalIllnessGap > 0) {
+      const amount = roundUp(s.criticalIllnessGap, 25_000);
+      recs.push({
+        product: `Critical illness insurance${r.isJoint ? ` — ${s.name}` : ""}`,
+        amount: formatCurrency(amount),
+        rationale: "Lump-sum benefit on diagnosis of a covered condition (cancer, heart attack, stroke) — helps cover treatment costs, time off work, and lifestyle changes.",
+        priority: "Recommended",
+      });
+    }
   }
 
-  if (r.disabilityGapMonthly > 0) {
-    const amount = roundUp(r.disabilityGapMonthly, 100);
-    recs.push({
-      product: "Long-term disability insurance",
-      amount: `${formatCurrency(amount)} / month`,
-      rationale: "Replaces ~66% of income if illness or injury prevents working for an extended period — statistically the most common claim before age 65.",
-      priority: "Priority",
-    });
-  }
-
-  if (r.criticalIllnessGap > 0) {
-    const amount = roundUp(r.criticalIllnessGap, 25_000);
-    recs.push({
-      product: "Critical illness insurance",
-      amount: formatCurrency(amount),
-      rationale: "Lump-sum benefit on diagnosis of a covered condition (cancer, heart attack, stroke) — helps cover treatment costs, time off work, and lifestyle changes.",
-      priority: "Recommended",
-    });
-  }
-
-  if (data.children.length > 0 && r.breakdown.education > 0) {
+  if (data.children.length > 0 && r.client.breakdown.education > 0) {
     const alreadySaved = data.existingEducationSavings;
     const rationale =
       alreadySaved > 0
-        ? `${formatCurrency(alreadySaved)} is already earmarked for education; continue to fund a registered education account to close the remaining ${formatCurrency(r.breakdown.education)} gap across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`
-        : `Consider opening a registered education account to build toward the projected ${formatCurrency(r.breakdown.education)} education need across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`;
+        ? `${formatCurrency(alreadySaved)} is already earmarked for education; continue to fund a registered education account to close the remaining ${formatCurrency(r.client.breakdown.education)} gap across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`
+        : `Consider opening a registered education account to build toward the projected ${formatCurrency(r.client.breakdown.education)} education need across ${data.children.length} ${data.children.length === 1 ? "child" : "children"}.`;
     recs.push({
       product: "Education savings plan",
       amount: `${formatCurrency(data.educationFundPerChild)} / child target`,
@@ -106,13 +120,14 @@ function buildKeyFindings(
   const they = firstName || "You";
   const their = firstName ? `${firstName}'s` : "Your";
   const spouseName = data.spouseName.trim();
+  const spouseFirst = firstNameOf(spouseName, "the spouse");
   const kids = data.children.filter((c) => (c.name || "").trim() || c.age >= 0);
   const kidNames = kids
     .map((c) => (c.name || "").trim())
     .filter((n) => n.length > 0);
 
-  // 1. Life insurance — anchor on client + family
-  if (r.clientLifeGap > 0) {
+  // 1. Client life insurance — anchor on client + family
+  if (r.client.lifeGap > 0) {
     const yearsToRetirement = Math.max(0, data.retirementAge - data.clientAge);
     const familyClause = spouseName
       ? kids.length > 0
@@ -125,7 +140,7 @@ function buildKeyFindings(
       ? ` over the ${yearsToRetirement} years until ${they === "You" ? "your" : their} planned retirement at ${data.retirementAge}`
       : "";
     findings.push(
-      `${they} ${they === "You" ? "have" : "has"} a life insurance shortfall of ${formatCurrency(r.clientLifeGap)} relative to the calculated capital need${familyClause}${horizonClause}.`,
+      `${they} ${they === "You" ? "have" : "has"} a life insurance shortfall of ${formatCurrency(r.client.lifeGap)} relative to the calculated capital need${familyClause}${horizonClause}.`,
     );
   } else {
     findings.push(
@@ -133,10 +148,10 @@ function buildKeyFindings(
     );
   }
 
-  // 2. Disability — personal income framing
-  if (r.disabilityGapMonthly > 0) {
+  // 2. Client disability — personal income framing
+  if (r.client.disabilityGapMonthly > 0) {
     findings.push(
-      `Disability coverage falls short by ${formatCurrency(r.disabilityGapMonthly)} per month — if ${they.toLowerCase() === "you" ? "you were" : `${firstName} was`} unable to work for an extended period, the household would not be able to replace the ${formatCurrency(data.clientIncome)} annual income.`,
+      `Disability coverage falls short by ${formatCurrency(r.client.disabilityGapMonthly)} per month — if ${they.toLowerCase() === "you" ? "you were" : `${firstName} was`} unable to work for an extended period, the household would not be able to replace the ${formatCurrency(data.clientIncome)} annual income.`,
     );
   } else if (data.clientDisabilityMonthly > 0) {
     findings.push(
@@ -144,8 +159,8 @@ function buildKeyFindings(
     );
   }
 
-  // 3. Critical illness — qualitative
-  if (r.criticalIllnessGap > 0) {
+  // 3. Client critical illness — qualitative
+  if (r.client.criticalIllnessGap > 0) {
     const inForce = data.clientCriticalIllness;
     findings.push(
       inForce > 0
@@ -154,7 +169,48 @@ function buildKeyFindings(
     );
   }
 
-  // 4. Dependents — name them
+  // 4-6. Spouse findings (joint analysis only)
+  if (r.spouse) {
+    const sp = r.spouse;
+    if (sp.lifeGap > 0) {
+      const yearsToRetirement = Math.max(0, data.spouseRetirementAge - data.spouseAge);
+      const protectName = firstName || "the surviving spouse";
+      const familyClause = kids.length > 0
+        ? ` to protect ${protectName} and ${kids.length === 1 ? "your child" : `your ${kids.length} children`}`
+        : ` to protect ${protectName}`;
+      const horizonClause = yearsToRetirement > 0
+        ? ` over the ${yearsToRetirement} years until ${spouseFirst}'s planned retirement at ${data.spouseRetirementAge}`
+        : "";
+      findings.push(
+        `${spouseName || "The spouse"} has a life insurance shortfall of ${formatCurrency(sp.lifeGap)} relative to the calculated capital need${familyClause}${horizonClause}.`,
+      );
+    } else {
+      findings.push(
+        `${spouseName || "The spouse"}'s current life insurance meets or exceeds the calculated capital need — coverage is on track.`,
+      );
+    }
+
+    if (sp.disabilityGapMonthly > 0) {
+      findings.push(
+        `${spouseFirst}'s disability coverage falls short by ${formatCurrency(sp.disabilityGapMonthly)} per month against ${formatCurrency(sp.income)} of annual income.`,
+      );
+    } else if (data.spouseDisabilityMonthly > 0) {
+      findings.push(
+        `${spouseFirst}'s disability coverage of ${formatCurrency(data.spouseDisabilityMonthly)} per month meets the recommended target against ${formatCurrency(sp.income)} annual income.`,
+      );
+    }
+
+    if (sp.criticalIllnessGap > 0) {
+      const inForce = data.spouseCriticalIllness;
+      findings.push(
+        inForce > 0
+          ? `Critical illness coverage of ${formatCurrency(inForce)} is in place for ${spouseFirst}. Industry guidance typically suggests 1–3× annual salary as a starting point for discussion.`
+          : `${spouseFirst} has no critical illness coverage in place. Industry guidance typically suggests 1–3× annual salary as a starting point for discussion.`,
+      );
+    }
+  }
+
+  // 7. Dependents — name them
   if (kids.length > 0) {
     const labelled = kidNames.length > 0
       ? kidNames.length === 1
@@ -176,13 +232,13 @@ function buildKeyFindings(
     );
   }
 
-  // 5. Liquidity vs need
+  // 8. Liquidity vs need
   const liquidRatio =
-    r.breakdown.totalNeeds > 0
-      ? Math.round((r.breakdown.totalAssets / r.breakdown.totalNeeds) * 100)
+    r.client.breakdown.totalNeeds > 0
+      ? Math.round((r.client.breakdown.totalAssets / r.client.breakdown.totalNeeds) * 100)
       : 100;
   findings.push(
-    `Liquid assets currently offset ${liquidRatio}% of ${their} total capital needs (${formatCurrency(r.breakdown.totalAssets)} of ${formatCurrency(r.breakdown.totalNeeds)}), excluding retirement assets such as RRSPs and 401(k)s.`,
+    `Liquid assets currently offset ${liquidRatio}% of ${their} total capital needs (${formatCurrency(r.client.breakdown.totalAssets)} of ${formatCurrency(r.client.breakdown.totalNeeds)}), excluding retirement assets such as RRSPs and 401(k)s.`,
   );
 
   return findings;
@@ -197,6 +253,9 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
 
   const recommendations = buildRecommendations(data, r, formatCurrency);
   const findings = buildKeyFindings(data, r, formatCurrency);
+
+  const scenarios: CoverageScenario[] = r.spouse ? [r.client, r.spouse] : [r.client];
+  const combinedGap = scenarios.reduce((s, sc) => s + sc.lifeGap, 0);
 
   const today = new Date().toLocaleDateString(undefined, {
     year: "numeric",
@@ -232,6 +291,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
               <p className="font-sans text-sm font-semibold">
                 Insurance Needs Analysis
                 {householdName ? ` for ${householdName}` : ""}
+                {r.isJoint && data.spouseName.trim() ? ` & ${data.spouseName.trim()}` : ""}
               </p>
             </div>
           </div>
@@ -247,6 +307,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
           </p>
           <h1 className="font-serif-display text-4xl font-semibold mt-2 leading-tight">
             {householdName}
+            {r.isJoint && data.spouseName.trim() ? ` & ${data.spouseName.trim()}` : ""}
           </h1>
           <p className="text-neutral-700 mt-3 max-w-2xl text-[13px] leading-relaxed">
             This document summarizes your family's protection needs using the capital needs
@@ -256,21 +317,29 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
         </div>
 
         {/* Headline numbers */}
-        <div className="grid grid-cols-3 gap-4 mt-8">
-          <Stat
-            label="Total life need"
-            value={formatCurrency(r.clientLifeNeed)}
-          />
-          <Stat
-            label="Currently in force"
-            value={formatCurrency(data.clientLifeInsurance)}
-          />
-          <Stat
-            label="Recommended additional"
-            value={formatCurrency(r.clientLifeGap)}
-            emphasis
-          />
-        </div>
+        {r.isJoint ? (
+          <div className="grid grid-cols-3 gap-4 mt-8">
+            <Stat
+              label={`Additional — ${firstNameOf(data.clientName, "Client")}`}
+              value={formatCurrency(r.client.lifeGap)}
+            />
+            <Stat
+              label={`Additional — ${firstNameOf(data.spouseName, "Spouse")}`}
+              value={formatCurrency(r.spouse!.lifeGap)}
+            />
+            <Stat
+              label="Combined additional"
+              value={formatCurrency(combinedGap)}
+              emphasis
+            />
+          </div>
+        ) : (
+          <div className="grid grid-cols-3 gap-4 mt-8">
+            <Stat label="Total life need" value={formatCurrency(r.client.lifeNeed)} />
+            <Stat label="Currently in force" value={formatCurrency(r.client.lifeInForce)} />
+            <Stat label="Recommended additional" value={formatCurrency(r.client.lifeGap)} emphasis />
+          </div>
+        )}
       </section>
 
       <hr className="report-rule" />
@@ -300,7 +369,10 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
           <Field label="Annual income">{formatCurrency(data.clientIncome)}</Field>
           {(data.spouseName.trim() || data.spouseIncome > 0) && (
             <>
-              <Field label="Spouse">{data.spouseName.trim() || "—"}</Field>
+              <Field label="Spouse">
+                {data.spouseName.trim() || "—"}
+                {r.isJoint ? `, age ${data.spouseAge}` : ""}
+              </Field>
               <Field label="Spouse income">{formatCurrency(data.spouseIncome)}</Field>
               <Field label="Household income">
                 {formatCurrency(data.clientIncome + data.spouseIncome)}
@@ -330,50 +402,82 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
           The capital needs methodology adds together the lump sums required to replace income,
           retire debt, fund children's education, cover final expenses, and maintain an emergency
           reserve. Liquid assets and existing policies are then subtracted to determine any
-          shortfall.
+          shortfall.{r.isJoint ? " Each spouse is analyzed separately — the table below shows what would be required if that person died, with the surviving spouse's income credited against the need." : ""}
         </p>
-        <div className="border border-neutral-300 rounded-md overflow-hidden">
-          <Line label="Income replacement" detail={`${data.incomeReplacementPercent}% × ${data.incomeReplacementYears} yrs${data.otherIncome > 0 ? `, less ${formatCurrency(data.otherIncome)}/yr continuing income` : ""}`} value={r.breakdown.incomeReplacement} formatter={formatCurrency} />
-          <Line label="Mortgage payoff" value={r.breakdown.mortgage} formatter={formatCurrency} />
-          <Line label="Other debts" value={r.breakdown.otherDebts} formatter={formatCurrency} />
-          <Line label="Final expenses" value={r.breakdown.finalExpenses} formatter={formatCurrency} />
-          <Line label="Education fund" detail={`${data.children.length} ${data.children.length === 1 ? "child" : "children"}`} value={r.breakdown.education} formatter={formatCurrency} />
-          <Line label="Emergency reserve" detail={`${data.emergencyFundMonths} months household income`} value={r.breakdown.emergencyFund} formatter={formatCurrency} />
-          <Line label="Total capital required" value={r.breakdown.totalNeeds} formatter={formatCurrency} strong />
-          <Line label="Less: liquid assets available" value={-r.breakdown.totalAssets} formatter={formatCurrency} muted />
-          <Line label="Less: existing life insurance (client)" value={-data.clientLifeInsurance} formatter={formatCurrency} muted />
-          <Line label="Recommended additional coverage — client" value={r.clientLifeGap} formatter={formatCurrency} accent />
+        <div className={r.isJoint ? "space-y-6" : ""}>
+          {scenarios.map((s) => (
+            <div key={s.role}>
+              {r.isJoint && (
+                <h3 className="font-serif-display text-[15px] font-semibold mb-2">
+                  If {s.name} dies
+                </h3>
+              )}
+              <div className="border border-neutral-300 rounded-md overflow-hidden">
+                <Line
+                  label="Income replacement"
+                  detail={`${data.incomeReplacementPercent}% × ${data.incomeReplacementYears} yrs${
+                    s.survivorIncome + s.continuingIncome > 0
+                      ? `, less ${formatCurrency(s.survivorIncome + s.continuingIncome)}/yr continuing income`
+                      : ""
+                  }`}
+                  value={s.breakdown.incomeReplacement}
+                  formatter={formatCurrency}
+                />
+                <Line label="Mortgage payoff" value={s.breakdown.mortgage} formatter={formatCurrency} />
+                <Line label="Other debts" value={s.breakdown.otherDebts} formatter={formatCurrency} />
+                <Line label="Final expenses" value={s.breakdown.finalExpenses} formatter={formatCurrency} />
+                <Line label="Education fund" detail={`${data.children.length} ${data.children.length === 1 ? "child" : "children"}`} value={s.breakdown.education} formatter={formatCurrency} />
+                <Line label="Emergency reserve" detail={`${data.emergencyFundMonths} months household income`} value={s.breakdown.emergencyFund} formatter={formatCurrency} />
+                <Line label="Total capital required" value={s.breakdown.totalNeeds} formatter={formatCurrency} strong />
+                <Line label="Less: liquid assets available" value={-s.breakdown.totalAssets} formatter={formatCurrency} muted />
+                <Line label={`Less: existing life insurance${r.isJoint ? ` (${s.name})` : " (client)"}`} value={-s.lifeInForce} formatter={formatCurrency} muted />
+                <Line label={`Recommended additional coverage — ${s.name}`} value={s.lifeGap} formatter={formatCurrency} accent />
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 
       {/* Per-person findings */}
       <section className="mt-8">
         <SectionHeader number="04" title="Coverage findings" />
-        <div className="grid grid-cols-1 gap-4">
-          <PersonFinding
-            name={data.clientName || "Client"}
-            need={r.clientLifeNeed}
-            inForce={data.clientLifeInsurance}
-            gap={r.clientLifeGap}
-            formatCurrency={formatCurrency}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4 mt-4">
-          <CoverageBox
-            title="Disability protection"
-            need={`${formatCurrency(r.disabilityNeedMonthly)} / month`}
-            inForce={`${formatCurrency(data.clientDisabilityMonthly)} / month`}
-            gap={`${formatCurrency(r.disabilityGapMonthly)} / month`}
-            note="Targets 66% of monthly income — the typical maximum for individual policies."
-          />
-          <CoverageBox
-            title="Critical illness protection"
-            need={formatCurrency(r.criticalIllnessNeed)}
-            inForce={formatCurrency(data.clientCriticalIllness)}
-            gap={formatCurrency(r.criticalIllnessGap)}
-            note={`Targets ${data.criticalIllnessIncomeMultiple.toFixed(1)}× annual income to cover treatment, recovery time, and lifestyle costs.`}
-          />
+        <div className="space-y-6">
+          {scenarios.map((s) => {
+            const inForceDisability = s.disabilityInForceMonthly;
+            const inForceCI = s.criticalIllnessInForce;
+            return (
+              <div key={s.role} className="space-y-4">
+                {r.isJoint && (
+                  <h3 className="font-serif-display text-[15px] font-semibold">
+                    {s.name}
+                  </h3>
+                )}
+                <PersonFinding
+                  name={r.isJoint ? `${s.name} — life insurance` : s.name}
+                  need={s.lifeNeed}
+                  inForce={s.lifeInForce}
+                  gap={s.lifeGap}
+                  formatCurrency={formatCurrency}
+                />
+                <div className="grid grid-cols-2 gap-4">
+                  <CoverageBox
+                    title="Disability protection"
+                    need={`${formatCurrency(s.disabilityNeedMonthly)} / month`}
+                    inForce={`${formatCurrency(inForceDisability)} / month`}
+                    gap={`${formatCurrency(s.disabilityGapMonthly)} / month`}
+                    note="Targets 66% of monthly income — the typical maximum for individual policies."
+                  />
+                  <CoverageBox
+                    title="Critical illness protection"
+                    need={formatCurrency(s.criticalIllnessNeed)}
+                    inForce={formatCurrency(inForceCI)}
+                    gap={formatCurrency(s.criticalIllnessGap)}
+                    note={`Targets ${data.criticalIllnessIncomeMultiple.toFixed(1)}× annual income to cover treatment, recovery time, and lifestyle costs.`}
+                  />
+                </div>
+              </div>
+            );
+          })}
         </div>
       </section>
 

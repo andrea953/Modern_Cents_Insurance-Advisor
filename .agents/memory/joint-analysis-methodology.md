@@ -1,0 +1,36 @@
+---
+name: Joint analysis methodology (insurance-needs)
+description: How the insurance-needs calculator models a married/common-law couple
+---
+
+# Joint analysis methodology
+
+The insurance-needs calculator runs a **joint analysis** when `maritalStatus` is
+`married` or `common_law` (see `hasPartner()` in `calculations.ts`). It produces
+two independent death scenarios via `computeScenario(data, role)`:
+
+- **If client dies** and **if spouse dies** — each returned as a `CoverageScenario`.
+- In each scenario the **surviving spouse's income** is credited against the
+  deceased's income-replacement need (`survivorCredit`, only when partnered),
+  on top of `otherIncome` (non-salary continuing income like joint rental).
+  Annual shortfall is floored at 0.
+- **Shared obligations** (mortgage, other debts, education, final expenses,
+  emergency reserve) are funded in BOTH scenarios — intentional per user choice.
+- Emergency reserve is sized on **household income** (client + spouse when
+  partnered); for single clients it stays client-income-only, so single-client
+  results are unchanged.
+- Disability and critical illness are per-person (each uses that person's own
+  income and in-force coverage).
+
+**Why:** user explicitly chose the "standard joint method" (survivor income
+continues / reduces need; shared items funded in both scenarios) over independent
+per-person analysis. Earlier the spouse was informational-only; this was a
+deliberate, user-approved upgrade.
+
+**How to apply:** `CalculationResults` keeps back-compat aliases
+(`clientLifeNeed`, `clientLifeGap`, `disabilityNeedMonthly`, `breakdown`, etc.)
+mirroring the client scenario; new joint UI reads `results.client` /
+`results.spouse` / `results.isJoint`. Keep single-client behavior byte-for-byte
+unchanged when adding features (gate new survivor logic behind `hasPartner`).
+New schema fields backfill automatically via `coerceCalculatorData` per-field
+fallback, so legacy saved records stay valid.

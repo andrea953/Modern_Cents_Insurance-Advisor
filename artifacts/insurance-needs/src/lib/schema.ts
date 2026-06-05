@@ -25,10 +25,13 @@ export const calculatorSchema = z.object({
   smokerStatus: z.boolean(),
 
   // 2. Family & Dependents
-  // spouseName / spouseIncome are informational only — shown in the report
-  // for context. They do not feed into the capital needs calculations.
+  // When marital status is married / common-law these feed a full joint
+  // analysis: each spouse gets their own death scenario (life), plus their
+  // own disability and critical-illness needs.
   spouseName: z.string(),
   spouseIncome: z.coerce.number().min(0),
+  spouseAge: z.coerce.number().min(18).max(100),
+  spouseRetirementAge: z.coerce.number().min(50).max(80),
   children: z.array(childSchema),
 
   // 3. Income
@@ -54,6 +57,9 @@ export const calculatorSchema = z.object({
   clientLifeInsurance: z.coerce.number().min(0),
   clientDisabilityMonthly: z.coerce.number().min(0),
   clientCriticalIllness: z.coerce.number().min(0),
+  spouseLifeInsurance: z.coerce.number().min(0),
+  spouseDisabilityMonthly: z.coerce.number().min(0),
+  spouseCriticalIllness: z.coerce.number().min(0),
 
   // 7. Goals & Assumptions
   existingEducationSavings: z.coerce.number().min(0),
@@ -129,6 +135,8 @@ export const defaultValues: CalculatorData = {
 
   spouseName: "",
   spouseIncome: 0,
+  spouseAge: 35,
+  spouseRetirementAge: 65,
   children: [],
 
   clientIncome: 95000,
@@ -152,6 +160,9 @@ export const defaultValues: CalculatorData = {
   clientLifeInsurance: 100000,
   clientDisabilityMonthly: 0,
   clientCriticalIllness: 0,
+  spouseLifeInsurance: 0,
+  spouseDisabilityMonthly: 0,
+  spouseCriticalIllness: 0,
 
   existingEducationSavings: 0,
   educationFundPerChild: 80000,

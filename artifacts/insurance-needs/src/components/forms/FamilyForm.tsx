@@ -7,8 +7,10 @@ import { Section, Field } from "./Section";
 import { CurrencyInput } from "./CurrencyInput";
 
 export function FamilyForm() {
-  const { register, control } = useFormContext<CalculatorData>();
+  const { register, control, watch } = useFormContext<CalculatorData>();
   const { fields, append, remove } = useFieldArray({ control, name: "children" });
+  const maritalStatus = watch("maritalStatus");
+  const partnered = maritalStatus === "married" || maritalStatus === "common_law";
 
   return (
     <Section
@@ -19,9 +21,11 @@ export function FamilyForm() {
     >
       <div className="space-y-6">
         <div className="pt-2">
-          <h4 className="text-sm font-semibold mb-3">Spouse / partner</h4>
-          <p className="text-xs text-muted-foreground -mt-2 mb-3">
-            Optional — listed in the report for context. Not included in the capital needs calculation.
+          <h4 className="text-sm font-semibold mb-1">Spouse / partner</h4>
+          <p className="text-xs text-muted-foreground mb-3">
+            {partnered
+              ? "Included in a full joint analysis — each spouse gets their own life, disability, and critical illness needs."
+              : "Set marital status to married or common-law to run a full joint analysis for both spouses."}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <Field label="Spouse name" htmlFor="spouseName">
@@ -30,6 +34,22 @@ export function FamilyForm() {
             <Field label="Spouse annual income">
               <CurrencyInput name="spouseIncome" />
             </Field>
+            {partnered && (
+              <>
+                <Field label="Spouse current age" htmlFor="spouseAge">
+                  <Input id="spouseAge" type="number" min={18} max={100} {...register("spouseAge")} />
+                </Field>
+                <Field label="Spouse planned retirement age" htmlFor="spouseRetirementAge">
+                  <Input
+                    id="spouseRetirementAge"
+                    type="number"
+                    min={50}
+                    max={80}
+                    {...register("spouseRetirementAge")}
+                  />
+                </Field>
+              </>
+            )}
           </div>
         </div>
 

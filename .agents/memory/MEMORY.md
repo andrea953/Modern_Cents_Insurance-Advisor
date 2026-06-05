@@ -1,0 +1,1 @@
+- [Joint analysis methodology](joint-analysis-methodology.md) — insurance-needs runs two death scenarios for married/common-law; survivor income credited, shared obligations funded in both; single-client behavior unchanged.
