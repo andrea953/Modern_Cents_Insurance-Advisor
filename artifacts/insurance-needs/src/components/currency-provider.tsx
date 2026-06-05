@@ -1,34 +1,27 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import { createContext, useContext, ReactNode } from "react";
 
-type Currency = "USD" | "CAD";
+type Currency = "CAD";
 
 interface CurrencyContextType {
   currency: Currency;
-  setCurrency: (c: Currency) => void;
   formatCurrency: (value: number) => string;
 }
 
 const CurrencyContext = createContext<CurrencyContextType | undefined>(undefined);
 
 export function CurrencyProvider({ children }: { children: ReactNode }) {
-  const [currency, setCurrency] = useState<Currency>(() => {
-    return (localStorage.getItem("app-currency") as Currency) || "USD";
-  });
-
-  useEffect(() => {
-    localStorage.setItem("app-currency", currency);
-  }, [currency]);
+  const currency: Currency = "CAD";
 
   const formatCurrency = (value: number) => {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat("en-CA", {
       style: "currency",
-      currency: currency,
+      currency: "CAD",
       maximumFractionDigits: 0,
     }).format(value);
   };
 
   return (
-    <CurrencyContext.Provider value={{ currency, setCurrency, formatCurrency }}>
+    <CurrencyContext.Provider value={{ currency, formatCurrency }}>
       {children}
     </CurrencyContext.Provider>
   );

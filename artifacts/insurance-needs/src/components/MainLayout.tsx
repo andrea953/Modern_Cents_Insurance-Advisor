@@ -3,7 +3,6 @@ import { useForm, FormProvider, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { calculatorSchema, defaultValues, CalculatorData, coerceCalculatorData } from "@/lib/schema";
 import { useTheme } from "@/components/theme-provider";
-import { useCurrency } from "@/components/currency-provider";
 import { useToast } from "@/hooks/use-toast";
 import { Moon, Sun, Printer, ArrowLeft, Save, Check, AlertTriangle } from "lucide-react";
 import logoUrl from "@assets/Big_logo_1779807447253.png";
@@ -50,7 +49,6 @@ export function MainLayout({
   rightSlot,
 }: ClientEditorProps) {
   const { theme, setTheme } = useTheme();
-  const { currency, setCurrency } = useCurrency();
   const { toast } = useToast();
   const [activeId, setActiveId] = useState<string>(NAV_SECTIONS[0]!.id);
   const [tab, setTab] = useState<string>("inputs");
@@ -161,18 +159,6 @@ export function MainLayout({
               </div>
             </div>
             <div className="flex items-center gap-1">
-              <div className="hidden sm:flex items-center rounded-md border border-border p-0.5 mr-2">
-                {(["USD", "CAD"] as const).map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCurrency(c)}
-                    className={`px-2.5 py-1 text-xs font-mono font-semibold rounded ${currency === c ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                  >
-                    {c}
-                  </button>
-                ))}
-              </div>
               <Button variant="ghost" size="icon" onClick={() => setTheme(theme === "light" ? "dark" : "light")} className="text-muted-foreground hover:text-foreground" aria-label="Toggle theme">
                 {theme === "light" ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
               </Button>

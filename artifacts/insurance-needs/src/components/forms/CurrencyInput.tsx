@@ -1,5 +1,4 @@
 import { Input } from "@/components/ui/input";
-import { useCurrency } from "@/components/currency-provider";
 import { Controller, useFormContext } from "react-hook-form";
 
 interface Props {
@@ -10,8 +9,7 @@ interface Props {
 
 export function CurrencyInput({ name, placeholder, id }: Props) {
   const { control } = useFormContext();
-  const { currency } = useCurrency();
-  const symbol = currency === "USD" ? "$" : "CA$";
+  const symbol = "CA$";
   return (
     <Controller
       control={control}
