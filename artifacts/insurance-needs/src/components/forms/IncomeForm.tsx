@@ -7,6 +7,8 @@ import { CurrencyInput } from "./CurrencyInput";
 export function IncomeForm() {
   const { control, watch } = useFormContext<CalculatorData>();
   const growth = watch("incomeGrowthRate");
+  const maritalStatus = watch("maritalStatus");
+  const partnered = maritalStatus === "married" || maritalStatus === "common_law";
   return (
     <Section
       id="income"
@@ -18,9 +20,18 @@ export function IncomeForm() {
         <Field label="Client annual employment income">
           <CurrencyInput name="clientIncome" />
         </Field>
+        {partnered && (
+          <Field
+            label="Spouse annual employment income"
+            hint="Used in the joint analysis — the survivor's salary offsets the income to insure in each death scenario."
+          >
+            <CurrencyInput name="spouseIncome" />
+          </Field>
+        )}
         <Field
           label="Other continuing income"
           hint="Non-salary income that keeps coming after a death — joint rental, survivor pension. A surviving spouse's salary is handled automatically by the joint analysis."
+          className={partnered ? "md:col-span-2" : undefined}
         >
           <CurrencyInput name="otherIncome" />
         </Field>

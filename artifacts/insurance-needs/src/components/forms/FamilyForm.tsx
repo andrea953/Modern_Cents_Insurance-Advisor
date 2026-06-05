@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
 import { CalculatorData } from "@/lib/schema";
 import { Section, Field } from "./Section";
-import { CurrencyInput } from "./CurrencyInput";
 
 export function FamilyForm() {
   const { register, control, watch } = useFormContext<CalculatorData>();
@@ -30,9 +29,6 @@ export function FamilyForm() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <Field label="Spouse name" htmlFor="spouseName">
               <Input id="spouseName" placeholder="—" {...register("spouseName")} />
-            </Field>
-            <Field label="Spouse annual income">
-              <CurrencyInput name="spouseIncome" />
             </Field>
             {partnered && (
               <>
