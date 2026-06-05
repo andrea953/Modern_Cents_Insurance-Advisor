@@ -22,11 +22,20 @@ export function CoverageForm() {
             <Field label="Client life insurance (face amount)">
               <CurrencyInput name="clientLifeInsurance" />
             </Field>
-            <Field label="Client disability — monthly benefit" hint="Group + individual combined">
-              <CurrencyInput name="clientDisabilityMonthly" />
-            </Field>
             <Field label="Client critical illness — lump sum">
               <CurrencyInput name="clientCriticalIllness" />
+            </Field>
+            <Field
+              label="Client disability — taxable monthly benefit"
+              hint="Employer-paid group LTD; benefits are taxed, so they're discounted by the assumed tax rate."
+            >
+              <CurrencyInput name="clientDisabilityTaxableMonthly" />
+            </Field>
+            <Field
+              label="Client disability — non-taxable monthly benefit"
+              hint="Individually-paid coverage; benefits are received tax-free and count at full value."
+            >
+              <CurrencyInput name="clientDisabilityNonTaxableMonthly" />
             </Field>
           </div>
         </div>
@@ -38,11 +47,20 @@ export function CoverageForm() {
               <Field label="Spouse life insurance (face amount)">
                 <CurrencyInput name="spouseLifeInsurance" />
               </Field>
-              <Field label="Spouse disability — monthly benefit" hint="Group + individual combined">
-                <CurrencyInput name="spouseDisabilityMonthly" />
-              </Field>
               <Field label="Spouse critical illness — lump sum">
                 <CurrencyInput name="spouseCriticalIllness" />
+              </Field>
+              <Field
+                label="Spouse disability — taxable monthly benefit"
+                hint="Employer-paid group LTD; benefits are taxed, so they're discounted by the assumed tax rate."
+              >
+                <CurrencyInput name="spouseDisabilityTaxableMonthly" />
+              </Field>
+              <Field
+                label="Spouse disability — non-taxable monthly benefit"
+                hint="Individually-paid coverage; benefits are received tax-free and count at full value."
+              >
+                <CurrencyInput name="spouseDisabilityNonTaxableMonthly" />
               </Field>
             </div>
           </div>

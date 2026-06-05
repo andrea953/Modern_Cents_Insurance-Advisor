@@ -30,6 +30,9 @@ export interface CoverageScenario {
   lifeGap: number;
 
   disabilityNeedMonthly: number;
+  disabilityTaxableInForceMonthly: number;
+  disabilityNonTaxableInForceMonthly: number;
+  /** After-tax effective in-force used against the need (taxable portion discounted). */
   disabilityInForceMonthly: number;
   disabilityGapMonthly: number;
 
@@ -83,9 +86,12 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
   const income = isClient ? data.clientIncome : data.spouseIncome;
   const survivorIncome = isClient ? data.spouseIncome : data.clientIncome;
   const lifeInForce = isClient ? data.clientLifeInsurance : data.spouseLifeInsurance;
-  const disabilityInForceMonthly = isClient
-    ? data.clientDisabilityMonthly
-    : data.spouseDisabilityMonthly;
+  const disabilityTaxableInForceMonthly = isClient
+    ? data.clientDisabilityTaxableMonthly
+    : data.spouseDisabilityTaxableMonthly;
+  const disabilityNonTaxableInForceMonthly = isClient
+    ? data.clientDisabilityNonTaxableMonthly
+    : data.spouseDisabilityNonTaxableMonthly;
   const criticalIllnessInForce = isClient
     ? data.clientCriticalIllness
     : data.spouseCriticalIllness;
@@ -125,8 +131,14 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
   const lifeNeed = Math.max(0, totalNeeds - liquidAssets);
   const lifeGap = Math.max(0, lifeNeed - lifeInForce);
 
-  // Disability — this person's own income protection.
+  // Disability — this person's own income protection. The need is expressed
+  // on an after-tax basis (66% of gross approximates take-home). Taxable
+  // (employer-paid) benefits are discounted by the assumed marginal tax rate;
+  // non-taxable (individually-paid) benefits count at full value.
   const disabilityNeedMonthly = (income / 12) * 0.66;
+  const taxRate = Math.min(1, Math.max(0, data.disabilityTaxRate / 100));
+  const disabilityInForceMonthly =
+    disabilityNonTaxableInForceMonthly + disabilityTaxableInForceMonthly * (1 - taxRate);
   const disabilityGapMonthly = Math.max(0, disabilityNeedMonthly - disabilityInForceMonthly);
 
   // Critical illness — multiple of this person's annual income.
@@ -143,6 +155,8 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     lifeInForce,
     lifeGap,
     disabilityNeedMonthly,
+    disabilityTaxableInForceMonthly,
+    disabilityNonTaxableInForceMonthly,
     disabilityInForceMonthly,
     disabilityGapMonthly,
     criticalIllnessNeed,

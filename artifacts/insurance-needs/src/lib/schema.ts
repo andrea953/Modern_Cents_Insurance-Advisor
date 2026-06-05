@@ -54,11 +54,17 @@ export const calculatorSchema = z.object({
   finalExpenses: z.coerce.number().min(0),
 
   // 6. Existing Coverage
+  // Disability benefits are split by tax treatment: employer-paid group
+  // benefits are taxable (worth less after tax), individually-paid benefits
+  // are received tax-free. The taxable portion is discounted by
+  // `disabilityTaxRate` when measured against the need.
   clientLifeInsurance: z.coerce.number().min(0),
-  clientDisabilityMonthly: z.coerce.number().min(0),
+  clientDisabilityTaxableMonthly: z.coerce.number().min(0),
+  clientDisabilityNonTaxableMonthly: z.coerce.number().min(0),
   clientCriticalIllness: z.coerce.number().min(0),
   spouseLifeInsurance: z.coerce.number().min(0),
-  spouseDisabilityMonthly: z.coerce.number().min(0),
+  spouseDisabilityTaxableMonthly: z.coerce.number().min(0),
+  spouseDisabilityNonTaxableMonthly: z.coerce.number().min(0),
   spouseCriticalIllness: z.coerce.number().min(0),
 
   // 7. Goals & Assumptions
@@ -70,6 +76,9 @@ export const calculatorSchema = z.object({
   inflationRate: z.coerce.number().min(0).max(10),
   investmentReturnRate: z.coerce.number().min(0).max(15),
   criticalIllnessIncomeMultiple: z.coerce.number().min(0).max(10),
+  // Assumed marginal tax rate applied to taxable (employer-paid) disability
+  // benefits when comparing against the after-tax income need.
+  disabilityTaxRate: z.coerce.number().min(0).max(60),
 });
 
 export type CalculatorData = z.infer<typeof calculatorSchema>;
@@ -88,7 +97,28 @@ export type CalculatorData = z.infer<typeof calculatorSchema>;
  * or feeding them into `calculateNeeds`.
  */
 export function coerceCalculatorData(raw: unknown): CalculatorData {
-  const merged = { ...defaultValues, ...(raw as Partial<CalculatorData>) };
+  // Migration: older records stored a single `clientDisabilityMonthly` /
+  // `spouseDisabilityMonthly`. Map those onto the non-taxable bucket (which
+  // preserves their prior full-value treatment) when the new split fields
+  // are absent.
+  const legacy = (raw ?? {}) as Record<string, unknown>;
+  const migrated: Record<string, unknown> = { ...legacy };
+  if (
+    legacy.clientDisabilityMonthly != null &&
+    legacy.clientDisabilityNonTaxableMonthly == null &&
+    legacy.clientDisabilityTaxableMonthly == null
+  ) {
+    migrated.clientDisabilityNonTaxableMonthly = legacy.clientDisabilityMonthly;
+  }
+  if (
+    legacy.spouseDisabilityMonthly != null &&
+    legacy.spouseDisabilityNonTaxableMonthly == null &&
+    legacy.spouseDisabilityTaxableMonthly == null
+  ) {
+    migrated.spouseDisabilityNonTaxableMonthly = legacy.spouseDisabilityMonthly;
+  }
+
+  const merged = { ...defaultValues, ...(migrated as Partial<CalculatorData>) };
   const parsed = calculatorSchema.safeParse(merged);
   if (parsed.success) return parsed.data;
 
@@ -158,10 +188,12 @@ export const defaultValues: CalculatorData = {
   finalExpenses: 25000,
 
   clientLifeInsurance: 100000,
-  clientDisabilityMonthly: 0,
+  clientDisabilityTaxableMonthly: 0,
+  clientDisabilityNonTaxableMonthly: 0,
   clientCriticalIllness: 0,
   spouseLifeInsurance: 0,
-  spouseDisabilityMonthly: 0,
+  spouseDisabilityTaxableMonthly: 0,
+  spouseDisabilityNonTaxableMonthly: 0,
   spouseCriticalIllness: 0,
 
   existingEducationSavings: 0,
@@ -172,4 +204,5 @@ export const defaultValues: CalculatorData = {
   inflationRate: 2.5,
   investmentReturnRate: 5.5,
   criticalIllnessIncomeMultiple: 2,
+  disabilityTaxRate: 30,
 };

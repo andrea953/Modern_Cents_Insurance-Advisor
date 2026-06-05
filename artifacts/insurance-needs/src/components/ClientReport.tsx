@@ -153,9 +153,9 @@ function buildKeyFindings(
     findings.push(
       `Disability coverage falls short by ${formatCurrency(r.client.disabilityGapMonthly)} per month — if ${they.toLowerCase() === "you" ? "you were" : `${firstName} was`} unable to work for an extended period, the household would not be able to replace the ${formatCurrency(data.clientIncome)} annual income.`,
     );
-  } else if (data.clientDisabilityMonthly > 0) {
+  } else if (r.client.disabilityInForceMonthly > 0) {
     findings.push(
-      `Disability coverage of ${formatCurrency(data.clientDisabilityMonthly)} per month meets the recommended target against ${their} ${formatCurrency(data.clientIncome)} annual income.`,
+      `Disability coverage of ${formatCurrency(r.client.disabilityInForceMonthly)} per month (after-tax effective) meets the recommended target against ${their} ${formatCurrency(data.clientIncome)} annual income.`,
     );
   }
 
@@ -194,9 +194,9 @@ function buildKeyFindings(
       findings.push(
         `${spouseFirst}'s disability coverage falls short by ${formatCurrency(sp.disabilityGapMonthly)} per month against ${formatCurrency(sp.income)} of annual income.`,
       );
-    } else if (data.spouseDisabilityMonthly > 0) {
+    } else if (sp.disabilityInForceMonthly > 0) {
       findings.push(
-        `${spouseFirst}'s disability coverage of ${formatCurrency(data.spouseDisabilityMonthly)} per month meets the recommended target against ${formatCurrency(sp.income)} annual income.`,
+        `${spouseFirst}'s disability coverage of ${formatCurrency(sp.disabilityInForceMonthly)} per month (after-tax effective) meets the recommended target against ${formatCurrency(sp.income)} annual income.`,
       );
     }
 
@@ -465,7 +465,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
                     need={`${formatCurrency(s.disabilityNeedMonthly)} / month`}
                     inForce={`${formatCurrency(inForceDisability)} / month`}
                     gap={`${formatCurrency(s.disabilityGapMonthly)} / month`}
-                    note="Targets 66% of monthly income — the typical maximum for individual policies."
+                    note={`Targets 66% of monthly income. In-force shown after tax: ${formatCurrency(s.disabilityNonTaxableInForceMonthly)} non-taxable + ${formatCurrency(s.disabilityTaxableInForceMonthly)} taxable (less ${data.disabilityTaxRate.toFixed(0)}% tax).`}
                   />
                   <CoverageBox
                     title="Critical illness protection"

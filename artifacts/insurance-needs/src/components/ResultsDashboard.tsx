@@ -229,7 +229,11 @@ export function ResultsDashboard() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <Row label="Recommended monthly benefit" value={formatCurrency(s.disabilityNeedMonthly)} hint="66% of monthly income" />
-                <Row label="Currently in force" value={formatCurrency(s.disabilityInForceMonthly)} />
+                <Row
+                  label="Currently in force (after tax)"
+                  value={formatCurrency(s.disabilityInForceMonthly)}
+                  hint={`${formatCurrency(s.disabilityNonTaxableInForceMonthly)} non-taxable + ${formatCurrency(s.disabilityTaxableInForceMonthly)} taxable less ${data.disabilityTaxRate.toFixed(0)}% tax`}
+                />
                 <Separator />
                 <div className="flex items-center justify-between">
                   <span className="font-medium">Monthly coverage gap</span>

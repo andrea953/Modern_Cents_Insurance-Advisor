@@ -12,6 +12,7 @@ export function GoalsForm() {
   const inflation = watch("inflationRate");
   const returns = watch("investmentReturnRate");
   const ciMultiple = watch("criticalIllnessIncomeMultiple");
+  const disabilityTaxRate = watch("disabilityTaxRate");
 
   return (
     <Section
@@ -87,6 +88,26 @@ export function GoalsForm() {
                 min={0}
                 max={10}
                 step={0.5}
+                value={[Number(field.value) || 0]}
+                onValueChange={(v) => field.onChange(v[0])}
+                className="pt-2"
+              />
+            )}
+          />
+        </Field>
+
+        <Field
+          label={`Disability tax rate — ${(Number(disabilityTaxRate) || 0).toFixed(0)}%`}
+          hint="Assumed marginal tax rate applied to taxable (employer-paid) disability benefits"
+        >
+          <Controller
+            control={control}
+            name="disabilityTaxRate"
+            render={({ field }) => (
+              <Slider
+                min={0}
+                max={60}
+                step={1}
                 value={[Number(field.value) || 0]}
                 onValueChange={(v) => field.onChange(v[0])}
                 className="pt-2"
