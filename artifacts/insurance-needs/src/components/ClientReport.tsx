@@ -333,7 +333,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
           shortfall.
         </p>
         <div className="border border-neutral-300 rounded-md overflow-hidden">
-          <Line label="Income replacement" detail={`${data.incomeReplacementPercent}% × ${data.incomeReplacementYears} yrs`} value={r.breakdown.incomeReplacement} formatter={formatCurrency} />
+          <Line label="Income replacement" detail={`${data.incomeReplacementPercent}% × ${data.incomeReplacementYears} yrs${data.otherIncome > 0 ? `, less ${formatCurrency(data.otherIncome)}/yr continuing income` : ""}`} value={r.breakdown.incomeReplacement} formatter={formatCurrency} />
           <Line label="Mortgage payoff" value={r.breakdown.mortgage} formatter={formatCurrency} />
           <Line label="Other debts" value={r.breakdown.otherDebts} formatter={formatCurrency} />
           <Line label="Final expenses" value={r.breakdown.finalExpenses} formatter={formatCurrency} />

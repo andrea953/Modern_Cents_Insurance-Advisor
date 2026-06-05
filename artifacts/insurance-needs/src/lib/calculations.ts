@@ -21,9 +21,13 @@ export interface CalculationResults {
 }
 
 export function calculateNeeds(data: CalculatorData): CalculationResults {
-  // Income replacement
+  // Income replacement.
+  // The household needs to replace a percentage of the client's employment
+  // income. Income that continues after the client's death (joint rental,
+  // survivor pension, etc.) reduces the annual gap that must be insured.
   const replacementIncomeClient = data.clientIncome * (data.incomeReplacementPercent / 100);
-  const incomeReplacementNeed = replacementIncomeClient * data.incomeReplacementYears;
+  const annualIncomeShortfall = Math.max(0, replacementIncomeClient - data.otherIncome);
+  const incomeReplacementNeed = annualIncomeShortfall * data.incomeReplacementYears;
 
   // Debts
   const totalOtherDebts = data.otherDebts.reduce((sum, debt) => sum + debt.balance, 0);

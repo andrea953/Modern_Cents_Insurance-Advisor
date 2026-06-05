@@ -18,7 +18,10 @@ export function IncomeForm() {
         <Field label="Client annual employment income">
           <CurrencyInput name="clientIncome" />
         </Field>
-        <Field label="Other income" hint="Rental, business, pension">
+        <Field
+          label="Continuing income after death"
+          hint="Annual income that keeps coming if the client dies — joint rental, survivor pension. Reduces the income to insure."
+        >
           <CurrencyInput name="otherIncome" />
         </Field>
         <Field
