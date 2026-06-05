@@ -156,7 +156,11 @@ export function ResultsDashboard() {
             <div className="divide-y divide-border">
               <BreakdownRow
                 label="Income replacement"
-                detail={`${data.incomeReplacementPercent}% × ${data.incomeReplacementYears} yrs${
+                detail={`${
+                  data.incomeReplacementMethod === "lifestyle"
+                    ? `${formatCurrency(data.householdLifestyleAmount)}/yr lifestyle`
+                    : `${data.incomeReplacementPercent}% of income`
+                } × ${data.incomeReplacementYears} yrs${
                   s.survivorIncome + s.continuingIncome > 0
                     ? `, less ${formatCurrency(s.survivorIncome + s.continuingIncome)}/yr continuing income`
                     : ""

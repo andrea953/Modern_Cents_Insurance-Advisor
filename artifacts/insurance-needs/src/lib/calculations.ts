@@ -96,11 +96,15 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     ? data.clientCriticalIllness
     : data.spouseCriticalIllness;
 
-  // Income replacement: replace a percentage of the deceased's income, less
-  // income that continues for the survivor — the surviving partner's own
-  // income (joint method) plus any other continuing income (joint rental,
-  // survivor pension).
-  const replacementTarget = income * (data.incomeReplacementPercent / 100);
+  // Income replacement: replace either a percentage of the deceased's income
+  // ("income" method) or a manually-entered annual household lifestyle amount
+  // ("lifestyle" method), less income that continues for the survivor — the
+  // surviving partner's own income (joint method) plus any other continuing
+  // income (joint rental, survivor pension).
+  const replacementTarget =
+    data.incomeReplacementMethod === "lifestyle"
+      ? data.householdLifestyleAmount
+      : income * (data.incomeReplacementPercent / 100);
   const survivorCredit = partnered ? survivorIncome : 0;
   const annualShortfall = Math.max(
     0,

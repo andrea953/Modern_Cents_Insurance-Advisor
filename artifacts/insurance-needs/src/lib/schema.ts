@@ -70,6 +70,13 @@ export const calculatorSchema = z.object({
   // 7. Goals & Assumptions
   existingEducationSavings: z.coerce.number().min(0),
   educationFundPerChild: z.coerce.number().min(0),
+  // How the income-replacement portion of the life need is sized:
+  //  - "income": a percentage of the deceased's income (× years)
+  //  - "lifestyle": a manually-entered annual household lifestyle amount to
+  //    replace (× years). Survivor / other continuing income is still
+  //    credited in both modes.
+  incomeReplacementMethod: z.enum(["income", "lifestyle"]).default("income"),
+  householdLifestyleAmount: z.coerce.number().min(0),
   incomeReplacementYears: z.coerce.number().min(1).max(40),
   incomeReplacementPercent: z.coerce.number().min(10).max(100),
   emergencyFundMonths: z.coerce.number().min(0).max(24),
@@ -198,6 +205,8 @@ export const defaultValues: CalculatorData = {
 
   existingEducationSavings: 0,
   educationFundPerChild: 80000,
+  incomeReplacementMethod: "income",
+  householdLifestyleAmount: 60000,
   incomeReplacementYears: 10,
   incomeReplacementPercent: 70,
   emergencyFundMonths: 6,

@@ -415,7 +415,11 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
               <div className="border border-neutral-300 rounded-md overflow-hidden">
                 <Line
                   label="Income replacement"
-                  detail={`${data.incomeReplacementPercent}% × ${data.incomeReplacementYears} yrs${
+                  detail={`${
+                    data.incomeReplacementMethod === "lifestyle"
+                      ? `${formatCurrency(data.householdLifestyleAmount)}/yr lifestyle`
+                      : `${data.incomeReplacementPercent}% of income`
+                  } × ${data.incomeReplacementYears} yrs${
                     s.survivorIncome + s.continuingIncome > 0
                       ? `, less ${formatCurrency(s.survivorIncome + s.continuingIncome)}/yr continuing income`
                       : ""

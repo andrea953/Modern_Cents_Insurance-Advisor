@@ -1,5 +1,12 @@
 import { Controller, useFormContext } from "react-hook-form";
 import { Slider } from "@/components/ui/slider";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CalculatorData } from "@/lib/schema";
 import { Section, Field } from "./Section";
 import { CurrencyInput } from "./CurrencyInput";
@@ -8,6 +15,7 @@ export function GoalsForm() {
   const { control, watch } = useFormContext<CalculatorData>();
   const years = watch("incomeReplacementYears");
   const pct = watch("incomeReplacementPercent");
+  const replacementMethod = watch("incomeReplacementMethod");
   const months = watch("emergencyFundMonths");
   const inflation = watch("inflationRate");
   const returns = watch("investmentReturnRate");
@@ -26,6 +34,25 @@ export function GoalsForm() {
           <CurrencyInput name="educationFundPerChild" />
         </Field>
 
+        <Field
+          label="Income replacement method"
+          hint="Replace a share of income, or a manual household lifestyle amount"
+        >
+          <Controller
+            control={control}
+            name="incomeReplacementMethod"
+            render={({ field }) => (
+              <Select value={field.value} onValueChange={field.onChange}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="income">% of income</SelectItem>
+                  <SelectItem value="lifestyle">Household lifestyle amount</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+        </Field>
+
         <Field label={`Income replacement — ${years} years`} hint="How long survivors need income support">
           <Controller
             control={control}
@@ -36,15 +63,24 @@ export function GoalsForm() {
           />
         </Field>
 
-        <Field label={`Income replacement — ${pct}%`} hint="Typically 60–75% of pre-tax income">
-          <Controller
-            control={control}
-            name="incomeReplacementPercent"
-            render={({ field }) => (
-              <Slider min={10} max={100} step={5} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
-            )}
-          />
-        </Field>
+        {replacementMethod === "lifestyle" ? (
+          <Field
+            label="Household lifestyle to replace (per year)"
+            hint="Annual after-tax lifestyle the household needs maintained, less any continuing income"
+          >
+            <CurrencyInput name="householdLifestyleAmount" />
+          </Field>
+        ) : (
+          <Field label={`Income replacement — ${pct}%`} hint="Typically 60–75% of pre-tax income">
+            <Controller
+              control={control}
+              name="incomeReplacementPercent"
+              render={({ field }) => (
+                <Slider min={10} max={100} step={5} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
+              )}
+            />
+          </Field>
+        )}
 
         <Field label={`Emergency fund — ${months} months`} hint="Months of household expenses">
           <Controller
