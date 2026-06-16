@@ -78,7 +78,7 @@ export function GoalsForm() {
               <CurrencyInput name="householdLifestyleAmount" />
             </Field>
             <Field
-              label={`Marginal tax rate (${clientName || "Client"}) — ${(Number(clientMarginalTaxRate) || 0).toFixed(0)}%`}
+              label={`Average tax rate (${clientName || "Client"}) — ${(Number(clientMarginalTaxRate) || 0).toFixed(0)}%`}
               hint={
                 partnered
                   ? `Applied to ${clientName || "the client"}'s income when they survive (i.e. if ${spouseName || "the spouse"} dies)`
@@ -95,7 +95,7 @@ export function GoalsForm() {
             </Field>
             {partnered && (
               <Field
-                label={`Marginal tax rate (${spouseName || "Spouse"}) — ${(Number(spouseMarginalTaxRate) || 0).toFixed(0)}%`}
+                label={`Average tax rate (${spouseName || "Spouse"}) — ${(Number(spouseMarginalTaxRate) || 0).toFixed(0)}%`}
                 hint={`Applied to ${spouseName || "the spouse"}'s income when they survive (i.e. if ${clientName || "the client"} dies)`}
               >
                 <Controller
@@ -172,7 +172,7 @@ export function GoalsForm() {
 
         <Field
           label={`Disability tax rate — ${(Number(disabilityTaxRate) || 0).toFixed(0)}%`}
-          hint="Assumed marginal tax rate applied to taxable (employer-paid) disability benefits"
+          hint="Assumed average tax rate applied to taxable (employer-paid) disability benefits"
         >
           <Controller
             control={control}
