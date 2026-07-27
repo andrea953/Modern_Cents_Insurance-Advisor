@@ -20,7 +20,11 @@ two independent death scenarios via `computeScenario(data, role)`:
   partnered); for single clients it stays client-income-only, so single-client
   results are unchanged.
 - Disability and critical illness are per-person (each uses that person's own
-  income and in-force coverage).
+  in-force coverage). In "income" mode the disability need is 66% of that
+  person's gross income; in "lifestyle" mode it is household lifestyle spending
+  less after-tax continuing income (partner income at the partner's own rate,
+  other income at the disabled person's rate) — user flagged that lifestyle
+  mode must drive disability too, not just life needs.
 
 **Why:** user explicitly chose the "standard joint method" (survivor income
 continues / reduces need; shared items funded in both scenarios) over independent

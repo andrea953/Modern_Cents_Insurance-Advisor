@@ -234,7 +234,7 @@ export function ResultsDashboard() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
-                <Row label="Recommended monthly benefit" value={formatCurrency(s.disabilityNeedMonthly)} hint="66% of monthly income" />
+                <Row label="Recommended monthly benefit" value={formatCurrency(s.disabilityNeedMonthly)} hint={data.incomeReplacementMethod === "lifestyle" ? "Household lifestyle less continuing income" : "66% of monthly income"} />
                 <Row
                   label="Currently in force (after tax)"
                   value={formatCurrency(s.disabilityInForceMonthly)}
