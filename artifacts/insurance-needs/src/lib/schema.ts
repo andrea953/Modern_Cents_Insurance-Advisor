@@ -164,7 +164,7 @@ export function coerceCalculatorData(raw: unknown): CalculatorData {
     if (itemSchema && Array.isArray(candidate)) {
       const cleaned = candidate
         .map((item) => itemSchema.safeParse(item))
-        .filter((r): r is z.SafeParseSuccess<unknown> => r.success)
+        .filter((r): r is z.ZodSafeParseSuccess<unknown> => r.success)
         .map((r) => r.data);
       out[key] = cleaned;
       continue;
