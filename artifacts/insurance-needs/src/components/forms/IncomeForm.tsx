@@ -36,7 +36,7 @@ export function IncomeForm() {
           <CurrencyInput name="otherIncome" />
         </Field>
         <Field
-          label={`Expected income growth rate — ${growth?.toFixed(1) ?? 0}%`}
+          label={`Expected income growth rate — ${(Number(growth) || 0).toFixed(1)}%`}
           hint="Used to inflate future earnings"
           className="md:col-span-2"
         >
@@ -47,7 +47,7 @@ export function IncomeForm() {
               <Slider
                 min={0}
                 max={10}
-                step={0.5}
+                step={0.1}
                 value={[Number(field.value) || 0]}
                 onValueChange={(v) => field.onChange(v[0])}
                 className="pt-2"

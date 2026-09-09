@@ -130,22 +130,22 @@ export function GoalsForm() {
           />
         </Field>
 
-        <Field label={`Inflation — ${inflation?.toFixed(1) ?? 0}%`}>
+        <Field label={`Inflation — ${(Number(inflation) || 0).toFixed(1)}%`}>
           <Controller
             control={control}
             name="inflationRate"
             render={({ field }) => (
-              <Slider min={0} max={10} step={0.5} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
+              <Slider min={0} max={10} step={0.1} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
             )}
           />
         </Field>
 
-        <Field label={`Investment return — ${returns?.toFixed(1) ?? 0}%`}>
+        <Field label={`Investment return — ${(Number(returns) || 0).toFixed(1)}%`}>
           <Controller
             control={control}
             name="investmentReturnRate"
             render={({ field }) => (
-              <Slider min={0} max={15} step={0.5} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
+              <Slider min={0} max={15} step={0.1} value={[Number(field.value) || 0]} onValueChange={(v) => field.onChange(v[0])} className="pt-2" />
             )}
           />
         </Field>
