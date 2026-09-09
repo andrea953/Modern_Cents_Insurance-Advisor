@@ -249,7 +249,7 @@ function buildKeyFindings(
       ? Math.round((r.client.breakdown.totalAssets / r.client.breakdown.totalNeeds) * 100)
       : 100;
   findings.push(
-    `Liquid assets currently offset ${liquidRatio}% of ${their} total capital needs (${formatCurrency(r.client.breakdown.totalAssets)} of ${formatCurrency(r.client.breakdown.totalNeeds)}), excluding retirement assets such as RRSPs and 401(k)s.`,
+    `Liquid assets currently offset ${liquidRatio}% of ${their} total capital needs (${formatCurrency(r.client.breakdown.totalAssets)} of ${formatCurrency(r.client.breakdown.totalNeeds)}), excluding retirement assets such as ${data.domesticOnly ? "RRSPs" : "RRSPs and 401(k)s"}.`,
   );
 
   return findings;

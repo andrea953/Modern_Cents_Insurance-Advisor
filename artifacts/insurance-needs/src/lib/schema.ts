@@ -23,6 +23,7 @@ export const calculatorSchema = z.object({
   province: z.string(),
   retirementAge: z.coerce.number().min(50).max(80),
   smokerStatus: z.boolean(),
+  domesticOnly: z.boolean().default(false),
 
   // 2. Family & Dependents
   // When marital status is married / common-law these feed a full joint
@@ -186,6 +187,7 @@ export const defaultValues: CalculatorData = {
   province: "ON",
   retirementAge: 65,
   smokerStatus: false,
+  domesticOnly: false,
 
   spouseName: "",
   spouseIncome: 0,

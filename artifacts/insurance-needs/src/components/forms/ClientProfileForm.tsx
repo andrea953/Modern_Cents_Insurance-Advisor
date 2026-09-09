@@ -102,6 +102,29 @@ export function ClientProfileForm() {
             )}
           />
         </Field>
+
+        <Field
+          label="Domestic-only client"
+          hint="Use domestic retirement-account terminology in reports"
+          className="md:col-span-2"
+        >
+          <Controller
+            control={control}
+            name="domesticOnly"
+            render={({ field }) => (
+              <div className="flex items-center gap-3 h-9">
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                  aria-label="Domestic-only client"
+                />
+                <span className="text-sm text-muted-foreground">
+                  {field.value ? "Domestic accounts only" : "Include international account references"}
+                </span>
+              </div>
+            )}
+          />
+        </Field>
       </div>
     </Section>
   );
