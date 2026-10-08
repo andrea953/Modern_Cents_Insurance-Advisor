@@ -446,7 +446,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
                   label="Income replacement"
                   detail={`${
                     data.incomeReplacementMethod === "lifestyle"
-                      ? `${formatCurrency(data.householdLifestyleAmount)}/yr lifestyle`
+                      ? `${formatCurrency(s.lifeLifestyleAnnual)}/yr lifestyle after mortgage payoff`
                       : `${data.incomeReplacementPercent}% of income`
                   } × ${data.incomeReplacementYears} yrs${
                     s.survivorIncome + s.continuingIncome > 0
@@ -510,6 +510,18 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
                     note={`Targets ${data.criticalIllnessIncomeMultiple.toFixed(1)}× annual income to cover treatment, recovery time, and lifestyle costs.`}
                   />
                 </div>
+                {data.incomeReplacementMethod === "lifestyle" && (
+                  <div className="border border-neutral-300 rounded-md overflow-hidden">
+                    <p className="p-2 text-[12px] font-semibold bg-neutral-50">Monthly disability calculation — {s.name}</p>
+                    <Line label="Household lifestyle spending" value={s.disabilityLifestyleMonthly} formatter={formatCurrency} />
+                    <Line label="Mortgage payments added" detail={data.mortgagePaymentIncludedInLifestyle ? "Already included in lifestyle; no double-counting" : "Payments continue during disability"} value={s.disabilityMortgageAddedMonthly} formatter={formatCurrency} />
+                    {r.isJoint && <Line label="Less partner income (after tax)" value={-s.disabilityPartnerCreditMonthly} formatter={formatCurrency} />}
+                    <Line label="Less other continuing income (after tax)" value={-s.disabilityOtherCreditMonthly} formatter={formatCurrency} />
+                    <Line label="Monthly benefit needed (minimum zero)" value={s.disabilityNeedMonthly} formatter={formatCurrency} strong />
+                    <Line label="Less existing disability benefits (after tax)" value={-s.disabilityInForceMonthly} formatter={formatCurrency} />
+                    <Line label="Additional monthly disability gap (minimum zero)" value={s.disabilityGapMonthly} formatter={formatCurrency} accent />
+                  </div>
+                )}
               </div>
             );
           })}

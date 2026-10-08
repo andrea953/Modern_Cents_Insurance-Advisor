@@ -67,6 +67,10 @@ export const calculatorSchema = z.object({
 
   // 5. Liabilities
   mortgageBalance: z.coerce.number().min(0),
+  mortgagePaymentMonthly: z.coerce.number().min(0).default(0),
+  mortgagePaymentIncludedInLifestyle: z.boolean().default(false),
+  mortgageAnnualInterestRate: z.coerce.number().min(0).max(30).nullable().default(null),
+  mortgageProjectionMethod: z.enum(["flat", "amortized"]).default("flat"),
   otherDebts: z.array(debtSchema),
   finalExpenses: z.coerce.number().min(0),
 
@@ -238,6 +242,10 @@ export const defaultValues: CalculatorData = {
   otherAssets: 15000,
 
   mortgageBalance: 420000,
+  mortgagePaymentMonthly: 0,
+  mortgagePaymentIncludedInLifestyle: false,
+  mortgageAnnualInterestRate: null,
+  mortgageProjectionMethod: "flat",
   otherDebts: [
     { id: "1", name: "Car Loan", balance: 18000, monthlyPayment: 450 }
   ],

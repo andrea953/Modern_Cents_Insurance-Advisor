@@ -1,11 +1,13 @@
 import type { CalculatorData, InsuranceLayer } from "./schema";
 import type { CoverageScenario } from "./calculations";
+import { getMortgageProjection } from "./mortgage-projection";
 
 export interface LayeredProjectionPoint {
   year: number;
   need: number;
   coverage: number;
   shortfall: number;
+  mortgageBalance: number;
 }
 
 export interface LayeredPlan {
@@ -18,6 +20,7 @@ export interface LayeredPlan {
   timeline: LayeredProjectionPoint[];
   largestShortfall: { year: number; amount: number } | null;
   assumptions: string[];
+  mortgageProjectionWarning: string | null;
 }
 
 interface TimedNeed {
@@ -36,7 +39,7 @@ function timedNeeds(data: CalculatorData, scenario: CoverageScenario): TimedNeed
         b.incomeReplacement * Math.max(0, data.incomeReplacementYears - year) /
         data.incomeReplacementYears,
     },
-    { purpose: "Mortgage protection", atYear: until(b.mortgage, data.mortgageProtectionYears) },
+    { purpose: "Mortgage protection", atYear: getMortgageProjection(data).balanceAtYear },
     { purpose: "Other debt protection", atYear: until(b.otherDebts, data.otherDebtProtectionYears) },
     {
       purpose: "Education funding",
@@ -73,6 +76,7 @@ export function activeLayerCoverage(layers: InsuranceLayer[], year: number): num
 }
 
 export function getLayeredPlan(data: CalculatorData, scenario: CoverageScenario): LayeredPlan {
+  const mortgage = getMortgageProjection(data);
   const needs = timedNeeds(data, scenario);
   const suggestedLayers: InsuranceLayer[] = [];
   let previousYear = 0;
@@ -113,7 +117,7 @@ export function getLayeredPlan(data: CalculatorData, scenario: CoverageScenario)
   const timeline = checkpointYears.map((year) => {
     const need = projectedLifeGap(data, scenario, year);
     const coverage = activeLayerCoverage(layers, year);
-    return { year, need, coverage, shortfall: Math.max(0, need - coverage) };
+    return { year, need, coverage, shortfall: Math.max(0, need - coverage), mortgageBalance: mortgage.balanceAtYear(year) };
   });
   // Needs never increase under this model. Worst gaps therefore occur at
   // inception or immediately when a layer expires (also check ongoing coverage).
@@ -124,7 +128,10 @@ export function getLayeredPlan(data: CalculatorData, scenario: CoverageScenario)
   const assumptions = [
     `Income support counts down from today over the selected ${data.incomeReplacementYears} years; it does not restart for a later death.`,
     ...(scenario.breakdown.mortgage > 0
-      ? [`Mortgage protection ends at the assumed payoff horizon of ${data.mortgageProtectionYears} years. The balance is held level until then; no loan amortization is inferred.`]
+      ? [mortgage.method === "amortized"
+          ? `Mortgage balances are estimated from the entered monthly principal-and-interest payment and fixed annual interest rate, using monthly interest at annual rate ÷ 12. Estimated payoff: ${mortgage.payoffYears.toFixed(1)} years. The separate flat-balance horizon does not override this schedule.`
+          : `Mortgage protection ends at the assumed payoff horizon of ${data.mortgageProtectionYears} years. The balance is held level until then; no loan amortization is inferred.`,
+        ...(mortgage.warning ? [mortgage.warning] : [])]
       : []),
     ...(scenario.breakdown.otherDebts > 0
       ? [`Other debt protection ends at the assumed payoff horizon of ${data.otherDebtProtectionYears} years, with balances held level until then.`]
@@ -137,7 +144,7 @@ export function getLayeredPlan(data: CalculatorData, scenario: CoverageScenario)
       : []),
     "Liquid assets and existing life insurance are assumed to remain available at their current amounts. Review existing policy expiry dates before relying on these offsets.",
     "All layers start together. Suggested temporary horizons round up to 10-year milestones; only unfunded ongoing final expenses create a permanent layer.",
-    "This is an illustrative needs guide, not a quote. No inflation, income growth, investment returns or new borrowing are projected. Product availability, underwriting, premiums and suitability require advisor review.",
+    "This is an illustrative needs guide, not a quote or lender amortization schedule. Mortgage estimates exclude taxes, insurance, fees, prepayments and future rate or payment changes. No inflation, income growth, investment returns or new borrowing are projected. Product availability, underwriting, premiums and suitability require advisor review.",
   ];
   return {
     mode,
@@ -151,5 +158,6 @@ export function getLayeredPlan(data: CalculatorData, scenario: CoverageScenario)
       ? { year: worst.year, amount: worst.shortfall }
       : null,
     assumptions,
+    mortgageProjectionWarning: mortgage.warning,
   };
 }

@@ -51,3 +51,19 @@ following the other partner's death, and explicitly chose both survivor cases.
 **How to apply:** these are death-scenario assumptions, not disability assumptions.
 Keep current earnings for scenarios where both partners remain alive. Missing
 assumptions on older saved clients must preserve the prior unchanged-income behavior.
+
+## Mortgage spending differs between life and disability
+
+Do not require identical spending targets for life and disability. Mortgage
+payments may be excluded from the life lifestyle budget because the mortgage
+is funded as a payoff lump sum. Those payments still need funding during
+disability, when the mortgage remains outstanding.
+
+**Why:** the user excluded mortgage payments for life insurance and identified
+that using that same reduced budget for disability understated the need. They
+asked to make this distinction available generally in the calculator.
+
+**How to apply:** make payment inclusion explicit so advisors can avoid
+double-counting. Taxes and insurance remain ongoing lifestyle expenses even
+when the mortgage principal is paid off. Do not automatically alter real
+client budgets based on an inferred payment or an individual case.

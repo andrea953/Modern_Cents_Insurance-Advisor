@@ -33,6 +33,11 @@ export interface CoverageScenario {
   lifeGap: number;
 
   disabilityNeedMonthly: number;
+  disabilityLifestyleMonthly: number;
+  disabilityMortgageAddedMonthly: number;
+  disabilityPartnerCreditMonthly: number;
+  disabilityOtherCreditMonthly: number;
+  lifeLifestyleAnnual: number;
   disabilityTaxableInForceMonthly: number;
   disabilityNonTaxableInForceMonthly: number;
   /** After-tax effective in-force used against the need (taxable portion discounted). */
@@ -63,6 +68,16 @@ export interface CalculationResults {
 }
 
 export type SurvivorIncomeMode = "unchanged" | "reduced" | "ceases";
+
+/** Life pays off the mortgage; disability must keep funding its payments. */
+export function mortgageLifestyleAmounts(data: CalculatorData) {
+  const payment = data.mortgageBalance > 0 ? data.mortgagePaymentMonthly : 0;
+  return {
+    lifeAnnual: Math.max(0, data.householdLifestyleAmount -
+      (data.mortgagePaymentIncludedInLifestyle ? payment * 12 : 0)),
+    disabilityMortgageAddedMonthly: data.mortgagePaymentIncludedInLifestyle ? 0 : payment,
+  };
+}
 
 /** True when the household should be analyzed jointly (two spouses). */
 export function hasPartner(data: CalculatorData): boolean {
@@ -153,9 +168,10 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
   // ("lifestyle" method), less income that continues for the survivor — the
   // surviving partner's own income (joint method) plus any other continuing
   // income (joint rental, survivor pension).
+  const mortgageLifestyle = mortgageLifestyleAmounts(data);
   const replacementTarget =
     data.incomeReplacementMethod === "lifestyle"
-      ? data.householdLifestyleAmount
+      ? mortgageLifestyle.lifeAnnual
       : income * (data.incomeReplacementPercent / 100);
   // In "lifestyle" mode the target is an after-tax spending figure, so the
   // pre-tax continuing income credited against it must be converted to
@@ -219,13 +235,16 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     ? data.clientMarginalTaxRate
     : data.spouseMarginalTaxRate;
   const afterTax = (rate: number) => 1 - Math.min(1, Math.max(0, rate / 100));
+  const disabilityLifestyleMonthly = data.householdLifestyleAmount / 12;
+  const disabilityMortgageAddedMonthly = mortgageLifestyle.disabilityMortgageAddedMonthly;
+  const disabilityPartnerCreditMonthly = ((partnered ? partnerIncome : 0) * afterTax(partnerRate)) / 12;
+  const disabilityOtherCreditMonthly = (data.otherIncome * afterTax(ownRate)) / 12;
   const disabilityNeedMonthly =
     data.incomeReplacementMethod === "lifestyle"
       ? Math.max(
           0,
-          data.householdLifestyleAmount / 12 -
-            ((partnered ? partnerIncome : 0) * afterTax(partnerRate)) / 12 -
-            (data.otherIncome * afterTax(ownRate)) / 12,
+          disabilityLifestyleMonthly + disabilityMortgageAddedMonthly -
+            disabilityPartnerCreditMonthly - disabilityOtherCreditMonthly,
         )
       : (income / 12) * 0.66;
   const taxRate = Math.min(1, Math.max(0, data.disabilityTaxRate / 100));
@@ -249,6 +268,11 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     lifeInForce,
     lifeGap,
     disabilityNeedMonthly,
+    disabilityLifestyleMonthly,
+    disabilityMortgageAddedMonthly,
+    disabilityPartnerCreditMonthly,
+    disabilityOtherCreditMonthly,
+    lifeLifestyleAnnual: mortgageLifestyle.lifeAnnual,
     disabilityTaxableInForceMonthly,
     disabilityNonTaxableInForceMonthly,
     disabilityInForceMonthly,

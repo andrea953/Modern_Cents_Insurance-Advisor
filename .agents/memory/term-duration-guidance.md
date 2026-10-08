@@ -29,3 +29,19 @@ replacement period following a later death. Explicitly review debt payoff
 horizons because balances alone do not establish amortization. Keep the suggested
 layers equal to the current additional coverage gap, credit existing coverage
 only once, and flag customized plans that become insufficient after expiry.
+
+## Mortgage projection precision
+
+Distinguish a flat-balance protection horizon from an estimated repayment
+schedule. A selected protection horizon alone is not evidence that the loan
+will amortize on that schedule.
+
+**Why:** the user expected larger early term layers because mortgage balances
+decline; holding the balance level can allocate much more to a longer layer.
+Payment amounts alone do not establish the interest/principal split.
+
+**How to apply:** require explicit payment and rate assumptions for an estimate,
+label it as illustrative rather than a lender schedule, and distinguish an
+unknown rate from a genuine zero-interest loan. Do not promise that Term 10
+must exceed Term 20 for both spouses; surviving earnings and existing coverage
+also determine the additional coverage split.

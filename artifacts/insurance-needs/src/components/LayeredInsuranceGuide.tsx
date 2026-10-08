@@ -93,6 +93,11 @@ function PlanCard({ scenario, plan, role }: { scenario: CoverageScenario; plan: 
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
+        {plan.mortgageProjectionWarning && (
+          <p role="alert" className="rounded-md border border-amber-400/50 bg-amber-50 p-3 text-sm text-amber-900" data-testid={`warning-mortgage-${role}`}>
+            {plan.mortgageProjectionWarning}
+          </p>
+        )}
         {sf && (
           <div role="alert" className="flex gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm" data-testid={`warning-shortfall-${role}`}>
             <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-destructive" />
@@ -191,6 +196,7 @@ function PlanCard({ scenario, plan, role }: { scenario: CoverageScenario; plan: 
               <thead>
                 <tr className="text-left text-[10px] uppercase tracking-wider text-muted-foreground">
                   <th className="py-1 pr-3 font-medium">Year</th>
+                  <th className="py-1 pr-3 font-medium text-right">Mortgage balance</th>
                   <th className="py-1 pr-3 font-medium text-right">Additional need</th>
                   <th className="py-1 pr-3 font-medium text-right">Layers active</th>
                   <th className="py-1 font-medium text-right">Shortfall</th>
@@ -200,6 +206,7 @@ function PlanCard({ scenario, plan, role }: { scenario: CoverageScenario; plan: 
                 {plan.timeline.map((p) => (
                   <tr key={p.year}>
                     <td className="py-1.5 pr-3">{p.year === 0 ? "Today" : `Year ${p.year}`}</td>
+                    <td className="py-1.5 pr-3 text-right">{formatCurrency(p.mortgageBalance)}</td>
                     <td className="py-1.5 pr-3 text-right">{formatCurrency(p.need)}</td>
                     <td className="py-1.5 pr-3 text-right">{formatCurrency(p.coverage)}</td>
                     <td className={`py-1.5 text-right ${p.shortfall > 0.01 ? "text-destructive" : ""}`}>{formatCurrency(p.shortfall)}</td>
@@ -232,9 +239,10 @@ export function LayeredInsuranceGuide() {
       </div>
       <Card className="border-card-border">
         <CardHeader>
-          <CardTitle className="font-display text-base">Debt payoff horizons (assumed, not inferred)</CardTitle>
+          <CardTitle className="font-display text-base">Debt projection assumptions</CardTitle>
           <CardDescription>
-            Balances are held level until the horizon you choose; no amortization is calculated. Shared by both plans.
+            Mortgage estimates use the payment and rate entered under Liabilities. The mortgage horizon below applies
+            only to the flat-balance method. Other debts remain level until their selected horizon. Shared by both plans.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-6">

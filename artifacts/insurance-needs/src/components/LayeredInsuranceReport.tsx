@@ -42,6 +42,11 @@ export function LayeredInsuranceReport() {
                   : `at year ${plan.largestShortfall.year}, planned additional coverage is below the projected need by ${formatCurrency(plan.largestShortfall.amount)}.`}
               </p>
             )}
+            {plan.mortgageProjectionWarning && (
+              <p className="text-[12px] border border-amber-300 bg-amber-50 text-amber-900 rounded-md p-2">
+                {plan.mortgageProjectionWarning}
+              </p>
+            )}
             <div className="border border-neutral-300 rounded-md overflow-hidden">
               {plan.layers.length === 0 ? (
                 <p className="p-3 text-[12px] text-neutral-600">No additional layers planned.</p>
@@ -59,6 +64,7 @@ export function LayeredInsuranceReport() {
               <thead className="bg-neutral-50 text-left">
                 <tr>
                   <th className="p-1.5 font-semibold">Year</th>
+                  <th className="p-1.5 font-semibold text-right">Mortgage balance</th>
                   <th className="p-1.5 font-semibold text-right">Additional need</th>
                   <th className="p-1.5 font-semibold text-right">Layers active</th>
                   <th className="p-1.5 font-semibold text-right">Shortfall</th>
@@ -68,6 +74,7 @@ export function LayeredInsuranceReport() {
                 {plan.timeline.map((p) => (
                   <tr key={p.year} className="border-t border-neutral-200 report-break-avoid">
                     <td className="p-1.5">{p.year === 0 ? "Today" : `Year ${p.year}`}</td>
+                    <td className="p-1.5 text-right tabular-nums">{formatCurrency(p.mortgageBalance)}</td>
                     <td className="p-1.5 text-right tabular-nums">{formatCurrency(p.need)}</td>
                     <td className="p-1.5 text-right tabular-nums">{formatCurrency(p.coverage)}</td>
                     <td className="p-1.5 text-right tabular-nums">{formatCurrency(p.shortfall)}</td>

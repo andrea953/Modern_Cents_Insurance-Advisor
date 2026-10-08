@@ -164,7 +164,7 @@ export function ResultsDashboard() {
                 label="Income replacement"
                 detail={`${
                   data.incomeReplacementMethod === "lifestyle"
-                    ? `${formatCurrency(data.householdLifestyleAmount)}/yr lifestyle`
+                    ? `${formatCurrency(s.lifeLifestyleAnnual)}/yr lifestyle after mortgage payoff`
                     : `${data.incomeReplacementPercent}% of income`
                 } × ${data.incomeReplacementYears} yrs${
                   s.survivorIncome + s.continuingIncome > 0
@@ -240,6 +240,14 @@ export function ResultsDashboard() {
                 </div>
               </CardHeader>
               <CardContent className="space-y-3">
+                {data.incomeReplacementMethod === "lifestyle" && (
+                  <div className="rounded-md border border-border bg-muted/20 p-3 space-y-2 text-sm" data-testid={`disability-breakdown-${s.role}`}>
+                    <Row label="Monthly household lifestyle" value={formatCurrency(s.disabilityLifestyleMonthly)} />
+                    <Row label="Mortgage payments added" value={formatCurrency(s.disabilityMortgageAddedMonthly)} hint={data.mortgagePaymentIncludedInLifestyle ? "Already included in lifestyle; not counted twice" : "Still payable during disability"} />
+                    {results.isJoint && <Row label="Less partner income (after tax)" value={formatCurrency(-s.disabilityPartnerCreditMonthly)} />}
+                    <Row label="Less other income (after tax)" value={formatCurrency(-s.disabilityOtherCreditMonthly)} />
+                  </div>
+                )}
                 <Row label="Recommended monthly benefit" value={formatCurrency(s.disabilityNeedMonthly)} hint={data.incomeReplacementMethod === "lifestyle" ? "Household lifestyle less continuing income" : "66% of monthly income"} />
                 <Row
                   label="Currently in force (after tax)"
