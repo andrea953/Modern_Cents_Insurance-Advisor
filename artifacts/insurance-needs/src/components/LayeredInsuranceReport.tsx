@@ -19,7 +19,8 @@ export function LayeredInsuranceReport() {
         <h2 className="font-serif-display text-xl font-semibold">Layered life insurance plan</h2>
       </div>
       <p className="text-[12.5px] text-neutral-700 mb-4 leading-relaxed">
-        Suggested plans divide the current life gap into concurrent layers that all start together.
+        Suggested plans cover projected life gaps with concurrent layers that all start together,
+        including future shortfalls from entered existing-policy expiries. Initial coverage may exceed today's gap.
         Advisor-customized plans may differ from the calculated need. The timeline compares additional
         need with the new layers only, after existing coverage and liquid assets are credited.
         Terms are illustrative pending underwriting. Each person is shown separately.
@@ -35,6 +36,13 @@ export function LayeredInsuranceReport() {
               Current gap {formatCurrency(plan.currentGap)}; planned initial coverage {formatCurrency(plan.initialCoverage)}
               {plan.initialDifference > 0.5 ? ` (${formatCurrency(plan.initialDifference)} above the current gap)` : ""}.
             </p>
+            {plan.expiryBuffer > 0.5 && (
+              <p className="text-[12px] border border-neutral-300 rounded-md p-2 report-break-avoid" data-testid={`report-expiry-buffer-${s.role}`}>
+                Existing-policy expiry increases future additional need. Suggested initial coverage of
+                {" "}{formatCurrency(plan.requiredInitialCoverage)} includes {formatCurrency(plan.expiryBuffer)} above
+                today's gap to fund future shortfalls. All new layers start together and cannot increase later.
+              </p>
+            )}
             {plan.largestShortfall && (
               <p className="text-[12px] border border-red-300 bg-red-50 text-red-800 rounded-md p-2 report-break-avoid">
                 Warning: {plan.largestShortfall.year === 0
@@ -65,6 +73,7 @@ export function LayeredInsuranceReport() {
                 <tr>
                   <th className="p-1.5 font-semibold">Year</th>
                   <th className="p-1.5 font-semibold text-right">Mortgage balance</th>
+                  <th className="p-1.5 font-semibold text-right">Existing life active</th>
                   <th className="p-1.5 font-semibold text-right">Additional need</th>
                   <th className="p-1.5 font-semibold text-right">Layers active</th>
                   <th className="p-1.5 font-semibold text-right">Shortfall</th>
@@ -75,6 +84,7 @@ export function LayeredInsuranceReport() {
                   <tr key={p.year} className="border-t border-neutral-200 report-break-avoid">
                     <td className="p-1.5">{p.year === 0 ? "Today" : `Year ${p.year}`}</td>
                     <td className="p-1.5 text-right tabular-nums">{formatCurrency(p.mortgageBalance)}</td>
+                    <td className="p-1.5 text-right tabular-nums">{formatCurrency(p.existingCoverage)}</td>
                     <td className="p-1.5 text-right tabular-nums">{formatCurrency(p.need)}</td>
                     <td className="p-1.5 text-right tabular-nums">{formatCurrency(p.coverage)}</td>
                     <td className="p-1.5 text-right tabular-nums">{formatCurrency(p.shortfall)}</td>

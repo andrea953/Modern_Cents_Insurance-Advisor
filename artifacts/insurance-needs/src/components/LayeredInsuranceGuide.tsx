@@ -93,6 +93,17 @@ function PlanCard({ scenario, plan, role }: { scenario: CoverageScenario; plan: 
         </p>
       </CardHeader>
       <CardContent className="space-y-4">
+        {plan.expiryBuffer > 0.5 && (
+          <p className="rounded-md border border-border bg-muted/50 p-3 text-sm" data-testid={`expiry-buffer-${role}`}>
+            Existing-policy expiry increases future additional need. The suggested plan requires
+            {" "}{formatCurrency(plan.requiredInitialCoverage)} from today, including
+            {" "}{formatCurrency(plan.expiryBuffer)} above today's gap to cover future shortfalls.
+            All new layers start together; they cannot increase later.
+          </p>
+        )}
+        {plan.assumptions.filter((a) => a.startsWith(`If ${scenario.name} dies:`)).map((a, i) => (
+          <p key={i} className="text-xs text-muted-foreground">{a}</p>
+        ))}
         {plan.mortgageProjectionWarning && (
           <p role="alert" className="rounded-md border border-amber-400/50 bg-amber-50 p-3 text-sm text-amber-900" data-testid={`warning-mortgage-${role}`}>
             {plan.mortgageProjectionWarning}
@@ -104,7 +115,7 @@ function PlanCard({ scenario, plan, role }: { scenario: CoverageScenario; plan: 
             <p>
               {sf.year === 0
                 ? `Coverage is short of the need today by ${formatCurrency(sf.amount)}.`
-                : `At year ${sf.year}, when a layer expires, planned additional coverage is below the projected need by ${formatCurrency(sf.amount)}.`}
+                : `At year ${sf.year}, planned additional coverage is below the projected need by ${formatCurrency(sf.amount)}. Review new-layer and existing-policy expiries.`}
             </p>
           </div>
         )}
@@ -197,6 +208,7 @@ function PlanCard({ scenario, plan, role }: { scenario: CoverageScenario; plan: 
                 <tr className="text-left text-[10px] uppercase tracking-wider text-muted-foreground">
                   <th className="py-1 pr-3 font-medium">Year</th>
                   <th className="py-1 pr-3 font-medium text-right">Mortgage balance</th>
+                  <th className="py-1 pr-3 font-medium text-right">Existing life active</th>
                   <th className="py-1 pr-3 font-medium text-right">Additional need</th>
                   <th className="py-1 pr-3 font-medium text-right">Layers active</th>
                   <th className="py-1 font-medium text-right">Shortfall</th>
@@ -207,6 +219,7 @@ function PlanCard({ scenario, plan, role }: { scenario: CoverageScenario; plan: 
                   <tr key={p.year}>
                     <td className="py-1.5 pr-3">{p.year === 0 ? "Today" : `Year ${p.year}`}</td>
                     <td className="py-1.5 pr-3 text-right">{formatCurrency(p.mortgageBalance)}</td>
+                    <td className="py-1.5 pr-3 text-right">{formatCurrency(p.existingCoverage)}</td>
                     <td className="py-1.5 pr-3 text-right">{formatCurrency(p.need)}</td>
                     <td className="py-1.5 pr-3 text-right">{formatCurrency(p.coverage)}</td>
                     <td className={`py-1.5 text-right ${p.shortfall > 0.01 ? "text-destructive" : ""}`}>{formatCurrency(p.shortfall)}</td>
@@ -232,7 +245,8 @@ export function LayeredInsuranceGuide() {
       <div>
         <h3 className="font-display text-xl font-semibold">Layered life insurance guide</h3>
         <p className="text-sm text-muted-foreground max-w-3xl mt-1">
-          Splits each person's current life gap into concurrent layers that all start together. Terms are illustrative
+          Covers each person's projected life gap with concurrent layers that all start together, including future
+          shortfalls from existing-policy expiry. This may require more coverage initially than today's gap. Terms are illustrative
           pending underwriting. Income support counts down from today over the selected {data.incomeReplacementYears} years,
           not anew at a later death. Each person is planned separately; plans are not combined.
         </p>
@@ -258,7 +272,7 @@ export function LayeredInsuranceGuide() {
       <details className="text-xs text-muted-foreground rounded-md border border-border p-3">
         <summary className="cursor-pointer font-medium text-foreground">Assumptions</summary>
         <ul className="list-disc pl-5 mt-2 space-y-1">
-          {getLayeredPlan(data, scenarios[0]!).assumptions.map((a, i) => <li key={i}>{a}</li>)}
+          {[...new Set(scenarios.flatMap((s) => getLayeredPlan(data, s).assumptions))].map((a, i) => <li key={i}>{a}</li>)}
         </ul>
       </details>
       <p className="text-xs text-muted-foreground">

@@ -26,9 +26,20 @@ add unfunded extra income years or permanent coverage.
 
 **How to apply:** distinguish the illustrative countdown from today from a fresh
 replacement period following a later death. Explicitly review debt payoff
-horizons because balances alone do not establish amortization. Keep the suggested
-layers equal to the current additional coverage gap, credit existing coverage
+horizons because balances alone do not establish amortization. Without entered
+existing-policy expiries, keep suggested layers equal to the current additional
+coverage gap. With expiry assumptions, concurrent layers must cover the maximum
+future shortfall from today and may exceed today's gap; explain that extra initial
+coverage rather than calling it unnecessary surplus. Credit existing coverage
 only once, and flag customized plans that become insufficient after expiry.
+
+**Why:** existing coverage expiry can increase additional need later. Concurrent
+new layers only decline, so matching today's gap alone can leave future shortfalls
+even when the initial need is fully covered.
+
+**How to apply:** check each death scenario independently at existing-policy
+expiries as well as new-layer expiries, including existing expiry beyond the
+temporary-term range. Do not assume all projected needs decline monotonically.
 
 ## Mortgage projection precision
 

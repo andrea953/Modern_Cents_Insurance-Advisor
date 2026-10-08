@@ -26,6 +26,12 @@ export const insuranceLayerSchema = z.object({
 });
 export type InsuranceLayer = z.infer<typeof insuranceLayerSchema>;
 
+export const lifeCoverageExpirySchema = z.object({
+  id: z.string().min(1),
+  amount: z.coerce.number().min(0),
+  expiryYears: z.coerce.number().int().min(1).max(100),
+});
+
 export const calculatorSchema = z.object({
   // 1. Client Profile
   clientName: z.string(),
@@ -83,10 +89,12 @@ export const calculatorSchema = z.object({
   // are received tax-free. The taxable portion is discounted by
   // `disabilityTaxRate` when measured against the need.
   clientLifeInsurance: z.coerce.number().min(0),
+  clientLifeCoverageExpiries: z.array(lifeCoverageExpirySchema).default([]),
   clientDisabilityTaxableMonthly: z.coerce.number().min(0),
   clientDisabilityNonTaxableMonthly: z.coerce.number().min(0),
   clientCriticalIllness: z.coerce.number().min(0),
   spouseLifeInsurance: z.coerce.number().min(0),
+  spouseLifeCoverageExpiries: z.array(lifeCoverageExpirySchema).default([]),
   spouseDisabilityTaxableMonthly: z.coerce.number().min(0),
   spouseDisabilityNonTaxableMonthly: z.coerce.number().min(0),
   spouseCriticalIllness: z.coerce.number().min(0),
@@ -187,6 +195,8 @@ export function coerceCalculatorData(raw: unknown): CalculatorData {
     otherDebts: debtSchema,
     clientInsuranceLayers: insuranceLayerSchema,
     spouseInsuranceLayers: insuranceLayerSchema,
+    clientLifeCoverageExpiries: lifeCoverageExpirySchema,
+    spouseLifeCoverageExpiries: lifeCoverageExpirySchema,
   };
 
   const out: Record<string, unknown> = {};
@@ -257,10 +267,12 @@ export const defaultValues: CalculatorData = {
   finalExpenses: 25000,
 
   clientLifeInsurance: 100000,
+  clientLifeCoverageExpiries: [],
   clientDisabilityTaxableMonthly: 0,
   clientDisabilityNonTaxableMonthly: 0,
   clientCriticalIllness: 0,
   spouseLifeInsurance: 0,
+  spouseLifeCoverageExpiries: [],
   spouseDisabilityTaxableMonthly: 0,
   spouseDisabilityNonTaxableMonthly: 0,
   spouseCriticalIllness: 0,

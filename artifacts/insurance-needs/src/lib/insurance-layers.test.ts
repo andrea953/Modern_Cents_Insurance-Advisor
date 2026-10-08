@@ -185,3 +185,132 @@ test("suggested layers match the current gap and cover every later year in both 
     }
   }
 });
+
+test("partial existing coverage stops at the exact expiry year, without changing today's gap", () => {
+  const data: CalculatorData = {
+    ...base, clientLifeInsurance: 400_000,
+    clientLifeCoverageExpiries: [{ id: "term", amount: 300_000, expiryYears: 5 }],
+  };
+  const scenario = calculateNeeds(data).client;
+  assert.equal(scenario.lifeGap, 200_000);
+  close(projectedLifeGap(data, scenario, 4.999), 0);
+  close(projectedLifeGap(data, scenario, 5), 200_000);
+  const plan = getLayeredPlan(data, scenario);
+  assert.equal(plan.timeline.find((p) => p.year === 5)?.existingCoverage, 100_000);
+  assert.equal(plan.largestShortfall, null);
+});
+
+test("a future peak needs extra initial coverage even when today's gap is zero", () => {
+  const data: CalculatorData = {
+    ...base, clientIncome: 0, mortgageBalance: 400_000, clientLifeInsurance: 400_000,
+    clientLifeCoverageExpiries: [{ id: "term", amount: 400_000, expiryYears: 7 }],
+  };
+  const scenario = calculateNeeds(data).client;
+  const plan = getLayeredPlan(data, scenario);
+  assert.equal(plan.currentGap, 0);
+  assert.equal(plan.requiredInitialCoverage, 400_000);
+  assert.equal(plan.expiryBuffer, 400_000);
+  assert.deepEqual(plan.layers.map((l) => [l.termYears, l.amount]), [[20, 400_000]]);
+  assert.equal(plan.largestShortfall, null);
+  assert.equal(plan.timeline.find((p) => p.year === 7)?.need, 400_000);
+});
+
+test("custom plans detect shortfalls at existing-policy expiry between term milestones", () => {
+  const data: CalculatorData = {
+    ...base, clientLifeInsurance: 600_000,
+    clientLifeCoverageExpiries: [{ id: "term", amount: 600_000, expiryYears: 7 }],
+    clientLayeredPlanMode: "custom", clientInsuranceLayers: [],
+  };
+  const plan = getLayeredPlan(data, calculateNeeds(data).client);
+  assert.deepEqual(plan.largestShortfall, { year: 7, amount: 180_000 });
+  assert.equal(plan.requiredInitialCoverage, 180_000);
+  assert.equal(plan.initialCoverage, 0);
+});
+
+test("expiry at or beyond year 40 can require permanent final-expense cover", () => {
+  for (const expiryYears of [40, 55, 100]) {
+    const data: CalculatorData = {
+      ...base, clientIncome: 0, finalExpenses: 25_000, clientLifeInsurance: 25_000,
+      clientLifeCoverageExpiries: [{ id: "term", amount: 25_000, expiryYears }],
+    };
+    const plan = getLayeredPlan(data, calculateNeeds(data).client);
+    assert.deepEqual(plan.layers.map((l) => [l.termYears, l.amount]), [[0, 25_000]]);
+    assert.equal(plan.expiryBuffer, 25_000);
+    assert.equal(plan.largestShortfall, null);
+    assert.equal(plan.timeline.find((p) => p.year === expiryYears)?.need, 25_000);
+  }
+});
+
+test("expiry coinciding with a need ending does not fabricate a future shortfall", () => {
+  const data: CalculatorData = {
+    ...base, clientLifeInsurance: 600_000,
+    clientLifeCoverageExpiries: [{ id: "term", amount: 600_000, expiryYears: 10 }],
+  };
+  assert.deepEqual(getLayeredPlan(data, calculateNeeds(data).client).layers, []);
+});
+
+test("over-entered expiry amounts are explicitly flagged and never create negative coverage", () => {
+  const data: CalculatorData = {
+    ...base, clientLifeInsurance: 100_000,
+    clientLifeCoverageExpiries: [{ id: "bad", amount: 200_000, expiryYears: 3 }],
+  };
+  const plan = getLayeredPlan(data, calculateNeeds(data).client);
+  assert.equal(plan.timeline.find((p) => p.year === 3)?.existingCoverage, 0);
+  assert.match(plan.assumptions.join(" "), /exceed current life coverage/);
+});
+
+test("legacy no-expiry records and each spouse's saved expiry assumptions round-trip independently", () => {
+  const legacy: Record<string, unknown> = { ...base };
+  delete legacy.clientLifeCoverageExpiries;
+  delete legacy.spouseLifeCoverageExpiries;
+  const restored = coerceCalculatorData(JSON.parse(JSON.stringify(legacy)));
+  assert.deepEqual(restored.clientLifeCoverageExpiries, []);
+  assert.deepEqual(restored.spouseLifeCoverageExpiries, []);
+  assert.deepEqual(getLayeredPlan(restored, calculateNeeds(restored).client), getLayeredPlan(base, calculateNeeds(base).client));
+  const data = coerceCalculatorData(JSON.parse(JSON.stringify({
+    ...base, maritalStatus: "married",
+    clientLifeCoverageExpiries: [{ id: "client", amount: "200000", expiryYears: "7" }],
+    spouseLifeCoverageExpiries: [{ id: "spouse", amount: "50000", expiryYears: "11" }],
+    spouseLayeredPlanMode: "custom",
+    spouseInsuranceLayers: [{ id: "saved", amount: 20_000, termYears: 15, purpose: "Advisor note" }],
+  })));
+  assert.deepEqual(data.clientLifeCoverageExpiries, [{ id: "client", amount: 200_000, expiryYears: 7 }]);
+  assert.deepEqual(data.spouseLifeCoverageExpiries, [{ id: "spouse", amount: 50_000, expiryYears: 11 }]);
+  assert.equal(data.spouseInsuranceLayers[0].purpose, "Advisor note");
+});
+
+test("multiple policy expiries are covered at every year in each independent death scenario", () => {
+  for (let i = 1; i <= 20; i++) {
+    const data: CalculatorData = {
+      ...base, maritalStatus: "married", spouseIncome: 40_000,
+      clientIncomeAfterSpouseDeathMode: "ceases",
+      spouseIncomeAfterClientDeathMode: "ceases",
+      incomeReplacementYears: 2 * i, mortgageBalance: 300_000, finalExpenses: 25_000,
+      clientLifeInsurance: 600_000, spouseLifeInsurance: 400_000,
+      clientLifeCoverageExpiries: [
+        { id: "early", amount: 200_000, expiryYears: i },
+        { id: "late", amount: 350_000, expiryYears: 2 * i + 1 },
+      ],
+      spouseLifeCoverageExpiries: [
+        { id: "spouse", amount: 400_000, expiryYears: 41 + i },
+      ],
+      mortgageProjectionMethod: i % 2 ? "flat" : "amortized",
+      mortgagePaymentMonthly: 2_500, mortgageAnnualInterestRate: 4,
+    };
+    const r = calculateNeeds(data);
+    for (const scenario of [r.client, r.spouse!]) {
+      const plan = getLayeredPlan(data, scenario);
+      close(plan.initialCoverage, plan.requiredInitialCoverage);
+      assert.ok(plan.initialCoverage >= scenario.lifeGap - 0.000001);
+      assert.equal(plan.largestShortfall, null);
+      for (let year = 0; year <= 101; year += 0.25) {
+        assert.ok(activeLayerCoverage(plan.layers, year) + 0.000001 >= projectedLifeGap(data, scenario, year));
+      }
+    }
+    const spousePlan = getLayeredPlan(data, r.spouse!);
+    if (![10, 20, 30, 40].includes(i)) {
+      assert.equal(spousePlan.timeline.find((p) => p.year === i), undefined);
+    }
+    assert.equal(spousePlan.timeline.find((p) => p.year === 41 + i)?.existingCoverage, 0);
+  }
+});
