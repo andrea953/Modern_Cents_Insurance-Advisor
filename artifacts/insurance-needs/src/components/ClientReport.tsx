@@ -9,15 +9,23 @@ function roundUp(n: number, step: number): number {
   return Math.ceil(n / step) * step;
 }
 
-function termSuggestion(youngestDependentAge: number | null, retirementAge: number, age: number): string {
+function termSuggestion(
+  youngestDependentAge: number | null,
+  retirementAge: number,
+  age: number,
+): {
+  label: string;
+  yearsToRetirement: number;
+  yearsToIndependence: number;
+} {
   const yearsToRetirement = Math.max(0, retirementAge - age);
   const yearsToIndependence =
     youngestDependentAge != null ? Math.max(0, 22 - youngestDependentAge) : 0;
   const target = Math.max(yearsToRetirement, yearsToIndependence, 10);
-  if (target <= 10) return "10-year term";
-  if (target <= 20) return "20-year term";
-  if (target <= 30) return "30-year term";
-  return "Permanent or 30-year term";
+  if (target <= 10) return { label: "10-year term", yearsToRetirement, yearsToIndependence };
+  if (target <= 20) return { label: "20-year term", yearsToRetirement, yearsToIndependence };
+  if (target <= 30) return { label: "30-year term", yearsToRetirement, yearsToIndependence };
+  return { label: "Permanent or 30-year term", yearsToRetirement, yearsToIndependence };
 }
 
 function firstNameOf(name: string, fallback: string): string {
@@ -29,6 +37,7 @@ interface Recommendation {
   product: string;
   amount: string;
   rationale: string;
+  termGuidance?: string;
   priority: "Priority" | "Recommended" | "Consider";
 }
 
@@ -50,13 +59,26 @@ function buildRecommendations(
         ? termSuggestion(youngest, data.retirementAge, data.clientAge)
         : termSuggestion(youngest, data.spouseRetirementAge, data.spouseAge);
     const suffix = r.isJoint ? ` — ${s.name}` : ` — ${data.clientName || "client"}`;
+    const termHorizonDrivers = [
+      term.yearsToRetirement >= term.yearsToIndependence && term.yearsToRetirement > 10
+        ? `${term.yearsToRetirement} years to planned retirement`
+        : null,
+      term.yearsToIndependence >= term.yearsToRetirement && term.yearsToIndependence > 10
+        ? `${term.yearsToIndependence} years until the youngest dependent reaches 22`
+        : null,
+    ].filter((driver): driver is string => driver !== null);
 
     if (s.lifeGap > 0) {
       const amount = roundUp(s.lifeGap, 25_000);
       recs.push({
-        product: `${term} life insurance${suffix}`,
+        product: `Life insurance${suffix}`,
         amount: formatCurrency(amount),
         rationale: `Covers income replacement, debts, and ${data.children.length ? "education for dependents" : "final expenses"} in the event of death during working years.`,
+        termGuidance: `${term.label}. This broader term-duration guidance ${
+          termHorizonDrivers.length
+            ? `reflects ${termHorizonDrivers.join(" and ")}`
+            : "uses a 10-year minimum"
+        }; the coverage amount above is calculated using the selected ${data.incomeReplacementYears}-year income-replacement period.`,
         priority: "Priority",
       });
     }
@@ -500,8 +522,10 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
       <section className="mt-8">
         <SectionHeader number="05" title="Recommendations" />
         <p className="text-[12.5px] text-neutral-700 mb-4 leading-relaxed">
-          The products below address the gaps identified in the analysis. Amounts are rounded for
-          quoting; final premiums depend on health, lifestyle, and insurer underwriting.
+          The coverage amounts below address gaps identified using the selected income-replacement
+          period. Separate life-insurance term guidance may reflect a longer dependent or retirement
+          horizon. Amounts are rounded for quoting; final premiums depend on health, lifestyle, and
+          insurer underwriting.
         </p>
         <div className="space-y-3">
           {recommendations.map((rec, i) => (
@@ -530,6 +554,12 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
                   <p className="text-[12.5px] text-neutral-700 leading-relaxed mt-1 break-words">
                     {rec.rationale}
                   </p>
+                  {rec.termGuidance && (
+                    <p className="text-[12px] text-neutral-600 leading-relaxed mt-3 border-t border-neutral-200 pt-2 break-words">
+                      <span className="font-semibold">Separate term-duration guidance: </span>
+                      {rec.termGuidance}
+                    </p>
+                  )}
                 </div>
                 <div className="text-right shrink-0 max-w-[36%]">
                   <p className="font-sans text-[10px] uppercase tracking-wider text-neutral-500">
