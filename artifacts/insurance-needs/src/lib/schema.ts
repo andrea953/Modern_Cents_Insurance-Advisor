@@ -54,6 +54,9 @@ export const calculatorSchema = z.object({
   otherIncome: z.coerce.number().min(0),
   spouseIncomeAfterClientDeathMode: z.enum(["unchanged", "reduced", "ceases"]).default("unchanged"),
   spouseIncomeAfterClientDeath: z.coerce.number().min(0),
+  // Advisor-entered taxable monthly benefits, named for the recipient.
+  clientCppSurvivorMonthly: z.coerce.number().min(0).default(0),
+  spouseCppSurvivorMonthly: z.coerce.number().min(0).default(0),
   incomeGrowthRate: z.coerce.number().min(0).max(15),
 
   // 4. Assets & Savings
@@ -231,6 +234,8 @@ export const defaultValues: CalculatorData = {
   otherIncome: 0,
   spouseIncomeAfterClientDeathMode: "unchanged",
   spouseIncomeAfterClientDeath: 0,
+  clientCppSurvivorMonthly: 0,
+  spouseCppSurvivorMonthly: 0,
   incomeGrowthRate: 3,
 
   cashSavings: 25000,

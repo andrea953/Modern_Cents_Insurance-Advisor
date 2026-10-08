@@ -102,11 +102,33 @@ export function IncomeForm() {
               )}
               </div>
             </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <Field
+                label="Client CPP survivor benefit — monthly before tax"
+                htmlFor="clientCppSurvivorMonthly"
+                hint="Expected benefit received by the client if the spouse dies."
+              >
+                <CurrencyInput name="clientCppSurvivorMonthly" />
+              </Field>
+              <Field
+                label="Spouse CPP survivor benefit — monthly before tax"
+                htmlFor="spouseCppSurvivorMonthly"
+                hint="Expected benefit received by the spouse if the client dies."
+              >
+                <CurrencyInput name="spouseCppSurvivorMonthly" />
+              </Field>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Advisor-entered expected taxable benefits; no CPP entitlement or maximum is
+              inferred. Leave at zero if no benefit is expected. Each amount is annualized
+              over the selected income-replacement period and credited only after a death,
+              not during disability. Do not also include it in other continuing income.
+            </p>
           </div>
         )}
         <Field
           label="Other continuing income"
-          hint={`Non-salary income that continues after a death, such as joint rental income or a survivor pension.${partnered ? " Employment income is handled by the assumptions above." : ""}`}
+          hint={`Annual non-salary continuing income, such as joint rental income or a non-CPP pension. Exclude CPP survivor benefits entered separately.${partnered ? " Employment income is handled by the assumptions above." : ""}`}
           className={partnered ? "md:col-span-2" : undefined}
         >
           <CurrencyInput name="otherIncome" />

@@ -67,3 +67,16 @@ asked to make this distinction available generally in the calculator.
 double-counting. Taxes and insurance remain ongoing lifestyle expenses even
 when the mortgage principal is paid off. Do not automatically alter real
 client budgets based on an inferred payment or an individual case.
+
+## CPP assumptions are advisor estimates
+
+Treat expected CPP survivor benefits as advisor-entered assumptions, not a
+determination of eligibility or a promise of benefits. Do not infer entitlement
+or maximum benefits without verified current official information.
+
+**Why:** the user requested expected CPP benefits independently for either
+survivor, without automatic entitlement assumptions.
+
+**How to apply:** preserve this distinction in explanatory copy and future
+benefit-planning features; any automated entitlement guidance needs current
+official sources first.

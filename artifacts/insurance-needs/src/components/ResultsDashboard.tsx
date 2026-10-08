@@ -1,5 +1,6 @@
 import { useFormContext } from "react-hook-form";
 import { CalculatorData, coerceCalculatorData } from "@/lib/schema";
+import { formatCppCurrency } from "@/lib/cpp-format";
 import { calculateNeeds, CoverageScenario, describeSurvivorIncomeAssumption } from "@/lib/calculations";
 import { useCurrency } from "@/components/currency-provider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -167,14 +168,22 @@ export function ResultsDashboard() {
                     ? `${formatCurrency(s.lifeLifestyleAnnual)}/yr lifestyle after mortgage payoff`
                     : `${data.incomeReplacementPercent}% of income`
                 } × ${data.incomeReplacementYears} yrs${
-                  s.survivorIncome + s.continuingIncome > 0
-                    ? `, less ${formatCurrency(s.survivorIncome + s.continuingIncome)}/yr ${
+                  s.survivorIncome + s.continuingIncome + s.cppSurvivorCredit > 0
+                    ? `, less ${formatCurrency(s.survivorIncome + s.continuingIncome + s.cppSurvivorCredit)}/yr ${
                         data.incomeReplacementMethod === "lifestyle" ? "after-tax " : ""
                       }continuing income`
                     : ""
                 }`}
                 value={s.breakdown.incomeReplacement}
               />
+              {results.isJoint && (
+                <BreakdownRow
+                  label="CPP survivor benefit — annual credit"
+                  detail={`${formatCppCurrency(s.cppSurvivorAnnualBeforeTax / 12)}/mo before tax for ${s.role === "client" ? data.spouseName || "Spouse" : data.clientName || "Client"}; ${data.incomeReplacementMethod === "lifestyle" ? "after-tax" : "before-tax"} annual credit already included in income replacement above, not a separate capital deduction`}
+                  value={s.cppSurvivorCredit}
+                  formatter={formatCppCurrency}
+                />
+              )}
               <BreakdownRow label="Mortgage payoff" value={s.breakdown.mortgage} />
               <BreakdownRow label="Other debts" value={s.breakdown.otherDebts} />
               <BreakdownRow label="Final expenses" value={s.breakdown.finalExpenses} />
@@ -354,8 +363,9 @@ function Stat({ label, value, emphasis }: { label: string; value: string; emphas
   );
 }
 
-function BreakdownRow({ label, detail, value, negative }: { label: string; detail?: string; value: number; negative?: boolean }) {
+function BreakdownRow({ label, detail, value, negative, formatter }: { label: string; detail?: string; value: number; negative?: boolean; formatter?: (value: number) => string }) {
   const { formatCurrency } = useCurrency();
+  const format = formatter ?? formatCurrency;
   return (
     <div className="flex items-center justify-between py-2.5">
       <div className="flex flex-col">
@@ -363,7 +373,7 @@ function BreakdownRow({ label, detail, value, negative }: { label: string; detai
         {detail ? <span className="text-xs text-muted-foreground">{detail}</span> : null}
       </div>
       <span className={`font-mono tabular-nums text-sm ${negative ? "text-muted-foreground" : ""}`}>
-        {negative && value < 0 ? `−${formatCurrency(Math.abs(value))}` : formatCurrency(Math.abs(value))}
+        {negative && value < 0 ? `−${format(Math.abs(value))}` : format(Math.abs(value))}
       </span>
     </div>
   );

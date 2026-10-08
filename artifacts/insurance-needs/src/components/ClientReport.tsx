@@ -1,5 +1,6 @@
 import { useFormContext } from "react-hook-form";
 import { CalculatorData, coerceCalculatorData } from "@/lib/schema";
+import { formatCppCurrency } from "@/lib/cpp-format";
 import { calculateNeeds, CalculationResults, CoverageScenario, describeSurvivorIncomeAssumption } from "@/lib/calculations";
 import { useCurrency } from "@/components/currency-provider";
 import { LayeredInsuranceReport } from "@/components/LayeredInsuranceReport";
@@ -449,8 +450,8 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
                       ? `${formatCurrency(s.lifeLifestyleAnnual)}/yr lifestyle after mortgage payoff`
                       : `${data.incomeReplacementPercent}% of income`
                   } × ${data.incomeReplacementYears} yrs${
-                    s.survivorIncome + s.continuingIncome > 0
-                      ? `, less ${formatCurrency(s.survivorIncome + s.continuingIncome)}/yr ${
+                    s.survivorIncome + s.continuingIncome + s.cppSurvivorCredit > 0
+                      ? `, less ${formatCurrency(s.survivorIncome + s.continuingIncome + s.cppSurvivorCredit)}/yr ${
                           data.incomeReplacementMethod === "lifestyle" ? "after-tax " : ""
                         }continuing income`
                       : ""
@@ -458,6 +459,14 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
                   value={s.breakdown.incomeReplacement}
                   formatter={formatCurrency}
                 />
+                {r.isJoint && (
+                  <Line
+                    label="CPP survivor benefit — annual credit"
+                    detail={`${formatCppCurrency(s.cppSurvivorAnnualBeforeTax / 12)}/mo before tax for ${s.role === "client" ? data.spouseName || "Spouse" : data.clientName || "Client"}; ${data.incomeReplacementMethod === "lifestyle" ? "after-tax" : "before-tax"} annual credit already included in income replacement above, not a separate capital deduction. Advisor-entered expectation, not a determination of CPP entitlement.`}
+                    value={s.cppSurvivorCredit}
+                    formatter={formatCppCurrency}
+                  />
+                )}
                 <Line label="Mortgage payoff" value={s.breakdown.mortgage} formatter={formatCurrency} />
                 <Line label="Other debts" value={s.breakdown.otherDebts} formatter={formatCurrency} />
                 <Line label="Final expenses" value={s.breakdown.finalExpenses} formatter={formatCurrency} />

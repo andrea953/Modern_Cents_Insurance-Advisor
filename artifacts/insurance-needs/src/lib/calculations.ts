@@ -27,6 +27,10 @@ export interface CoverageScenario {
   survivorIncomeMode: SurvivorIncomeMode | "not_applicable";
   /** Other continuing income (rental, survivor pension) credited against the need. */
   continuingIncome: number;
+  /** Death-only CPP benefit for the survivor, annualized before tax. */
+  cppSurvivorAnnualBeforeTax: number;
+  /** Annual CPP credit after applying the same tax treatment as continuing income. */
+  cppSurvivorCredit: number;
 
   lifeNeed: number;
   lifeInForce: number;
@@ -191,9 +195,13 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
       : 1;
   const survivorCredit = survivorIncomeAssumption.annualIncome * incomeToAfterTax;
   const continuingCredit = data.otherIncome * incomeToAfterTax;
+  const cppSurvivorAnnualBeforeTax = partnered
+    ? (isClient ? data.spouseCppSurvivorMonthly : data.clientCppSurvivorMonthly) * 12
+    : 0;
+  const cppSurvivorCredit = cppSurvivorAnnualBeforeTax * incomeToAfterTax;
   const annualShortfall = Math.max(
     0,
-    replacementTarget - survivorCredit - continuingCredit,
+    replacementTarget - survivorCredit - continuingCredit - cppSurvivorCredit,
   );
   const incomeReplacementNeed = annualShortfall * data.incomeReplacementYears;
 
@@ -264,6 +272,8 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     survivorIncomeBeforeTax: survivorIncomeAssumption.annualIncome,
     survivorIncomeMode: survivorIncomeAssumption.mode,
     continuingIncome: continuingCredit,
+    cppSurvivorAnnualBeforeTax,
+    cppSurvivorCredit,
     lifeNeed,
     lifeInForce,
     lifeGap,
