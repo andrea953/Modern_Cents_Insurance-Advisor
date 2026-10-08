@@ -38,3 +38,16 @@ mirroring the client scenario; new joint UI reads `results.client` /
 unchanged when adding features (gate new survivor logic behind `hasPartner`).
 New schema fields backfill automatically via `coerceCalculatorData` per-field
 fallback, so legacy saved records stay valid.
+
+## Survivor earnings assumptions
+
+The user chose "Income for either surviving partner": model the client's income
+after the spouse dies and the spouse's income after the client dies independently.
+Each may continue unchanged, reduce to a specified annual amount, or cease.
+
+**Why:** the user requested the ability to model earnings that cease or reduce
+following the other partner's death, and explicitly chose both survivor cases.
+
+**How to apply:** these are death-scenario assumptions, not disability assumptions.
+Keep current earnings for scenarios where both partners remain alive. Missing
+assumptions on older saved clients must preserve the prior unchanged-income behavior.

@@ -1,6 +1,6 @@
 import { useFormContext } from "react-hook-form";
 import { CalculatorData, coerceCalculatorData } from "@/lib/schema";
-import { calculateNeeds, CalculationResults, CoverageScenario } from "@/lib/calculations";
+import { calculateNeeds, CalculationResults, CoverageScenario, describeSurvivorIncomeAssumption } from "@/lib/calculations";
 import { useCurrency } from "@/components/currency-provider";
 import logoUrl from "@assets/Big_logo_1779807447253.png";
 
@@ -153,7 +153,6 @@ function buildKeyFindings(
 
   // 1. Client life insurance — anchor on client + family
   if (r.client.lifeGap > 0) {
-    const yearsToRetirement = Math.max(0, data.retirementAge - data.clientAge);
     const familyClause = spouseName
       ? kids.length > 0
         ? ` to protect ${spouseName} and ${kids.length === 1 ? "your child" : `your ${kids.length} children`}`
@@ -161,11 +160,8 @@ function buildKeyFindings(
       : kids.length > 0
       ? ` to protect ${kids.length === 1 ? "your child" : `your ${kids.length} children`}`
       : "";
-    const horizonClause = yearsToRetirement > 0
-      ? ` over the ${yearsToRetirement} years until ${they === "You" ? "your" : their} planned retirement at ${data.retirementAge}`
-      : "";
     findings.push(
-      `${they} ${they === "You" ? "have" : "has"} a life insurance shortfall of ${formatCurrency(r.client.lifeGap)} relative to the calculated capital need${familyClause}${horizonClause}.`,
+      `${they} ${they === "You" ? "have" : "has"} a life insurance shortfall of ${formatCurrency(r.client.lifeGap)} relative to the calculated capital need${familyClause}. Income replacement is modeled over the selected ${data.incomeReplacementYears}-year period.`,
     );
   } else {
     findings.push(
@@ -202,16 +198,12 @@ function buildKeyFindings(
   if (r.spouse) {
     const sp = r.spouse;
     if (sp.lifeGap > 0) {
-      const yearsToRetirement = Math.max(0, data.spouseRetirementAge - data.spouseAge);
       const protectName = firstName || "the surviving spouse";
       const familyClause = kids.length > 0
         ? ` to protect ${protectName} and ${kids.length === 1 ? "your child" : `your ${kids.length} children`}`
         : ` to protect ${protectName}`;
-      const horizonClause = yearsToRetirement > 0
-        ? ` over the ${yearsToRetirement} years until ${spouseFirst}'s planned retirement at ${data.spouseRetirementAge}`
-        : "";
       findings.push(
-        `${spouseName || "The spouse"} has a life insurance shortfall of ${formatCurrency(sp.lifeGap)} relative to the calculated capital need${familyClause}${horizonClause}.`,
+        `${spouseName || "The spouse"} has a life insurance shortfall of ${formatCurrency(sp.lifeGap)} relative to the calculated capital need${familyClause}. Income replacement is modeled over the selected ${data.incomeReplacementYears}-year period.`,
       );
     } else {
       findings.push(
@@ -433,15 +425,20 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
           The capital needs methodology adds together the lump sums required to replace income,
           retire debt, fund children's education, cover final expenses, and maintain an emergency
           reserve. Liquid assets and existing policies are then subtracted to determine any
-          shortfall.{r.isJoint ? " Each spouse is analyzed separately — the table below shows what would be required if that person died, with the surviving spouse's income credited against the need." : ""}
+          shortfall.{r.isJoint ? " Each spouse is analyzed separately — the table below shows what would be required if that person died, with only the survivor income assumed to continue credited against the need." : ""}
         </p>
         <div className={r.isJoint ? "space-y-6" : ""}>
           {scenarios.map((s) => (
             <div key={s.role} className="report-break-avoid">
               {r.isJoint && (
-                <h3 className="font-serif-display text-[15px] font-semibold mb-2">
-                  If {s.name} dies
-                </h3>
+                <>
+                  <h3 className="font-serif-display text-[15px] font-semibold mb-2">
+                    If {s.name} dies
+                  </h3>
+                  <p className="text-[12px] text-neutral-600 leading-relaxed mb-2">
+                    {describeSurvivorIncomeAssumption(data, s, formatCurrency)}
+                  </p>
+                </>
               )}
               <div className="border border-neutral-300 rounded-md overflow-hidden">
                 <Line

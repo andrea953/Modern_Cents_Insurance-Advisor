@@ -1,1 +1,2 @@
 - [Joint analysis methodology](joint-analysis-methodology.md) — insurance-needs runs two death scenarios for married/common-law; survivor income credited, shared obligations funded in both; single-client behavior unchanged.
+- [Separate term guidance](term-duration-guidance.md) — show broader family-protection term duration separately from the selected income-replacement period used to calculate the amount.

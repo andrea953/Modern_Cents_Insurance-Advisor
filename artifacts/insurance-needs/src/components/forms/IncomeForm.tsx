@@ -47,16 +47,18 @@ export function IncomeForm() {
               </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div className="space-y-4">
               <Field
                 label="If the spouse dies, the client's income will:"
-                hint="This assumption applies when calculating the client's life insurance need."
+                htmlFor="clientIncomeAfterSpouseDeathMode"
+                hint="Used in the 'if spouse dies' life-insurance scenario."
               >
                 <Controller
                   control={control}
                   name="clientIncomeAfterSpouseDeathMode"
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="clientIncomeAfterSpouseDeathMode"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="unchanged">Continue unchanged</SelectItem>
                         <SelectItem value="reduced">Reduce to a new amount</SelectItem>
@@ -67,20 +69,23 @@ export function IncomeForm() {
                 />
               </Field>
               {clientIncomeAfterSpouseDeathMode === "reduced" && (
-                <Field label="Client annual income after spouse's death (before tax)">
+                <Field label="Client annual income after spouse's death (before tax)" htmlFor="clientIncomeAfterSpouseDeath">
                   <CurrencyInput name="clientIncomeAfterSpouseDeath" />
                 </Field>
               )}
+              </div>
+              <div className="space-y-4">
               <Field
                 label="If the client dies, the spouse's income will:"
-                hint="This assumption applies when calculating the spouse's life insurance need."
+                htmlFor="spouseIncomeAfterClientDeathMode"
+                hint="Used in the 'if client dies' life-insurance scenario."
               >
                 <Controller
                   control={control}
                   name="spouseIncomeAfterClientDeathMode"
                   render={({ field }) => (
                     <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="spouseIncomeAfterClientDeathMode"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="unchanged">Continue unchanged</SelectItem>
                         <SelectItem value="reduced">Reduce to a new amount</SelectItem>
@@ -91,16 +96,17 @@ export function IncomeForm() {
                 />
               </Field>
               {spouseIncomeAfterClientDeathMode === "reduced" && (
-                <Field label="Spouse annual income after client's death (before tax)">
+                <Field label="Spouse annual income after client's death (before tax)" htmlFor="spouseIncomeAfterClientDeath">
                   <CurrencyInput name="spouseIncomeAfterClientDeath" />
                 </Field>
               )}
+              </div>
             </div>
           </div>
         )}
         <Field
           label="Other continuing income"
-          hint="Non-salary income that continues after a death, such as joint rental income or a survivor pension. Employment income is handled by the assumptions above."
+          hint={`Non-salary income that continues after a death, such as joint rental income or a survivor pension.${partnered ? " Employment income is handled by the assumptions above." : ""}`}
           className={partnered ? "md:col-span-2" : undefined}
         >
           <CurrencyInput name="otherIncome" />

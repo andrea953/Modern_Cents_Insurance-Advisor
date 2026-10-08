@@ -1,6 +1,6 @@
 import { useFormContext } from "react-hook-form";
 import { CalculatorData, coerceCalculatorData } from "@/lib/schema";
-import { calculateNeeds, CoverageScenario } from "@/lib/calculations";
+import { calculateNeeds, CoverageScenario, describeSurvivorIncomeAssumption } from "@/lib/calculations";
 import { useCurrency } from "@/components/currency-provider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -153,6 +153,11 @@ export function ResultsDashboard() {
             <CardDescription>How the recommended life insurance need is calculated.</CardDescription>
           </CardHeader>
           <CardContent>
+            {results.isJoint && (
+              <p className="text-sm text-muted-foreground mb-3">
+                {describeSurvivorIncomeAssumption(data, s, formatCurrency)}
+              </p>
+            )}
             <div className="divide-y divide-border">
               <BreakdownRow
                 label="Income replacement"
