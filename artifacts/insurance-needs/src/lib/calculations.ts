@@ -22,6 +22,9 @@ export interface CoverageScenario {
   income: number;
   /** Survivor income credited against the income-replacement need (0 if single). */
   survivorIncome: number;
+  /** Survivor's annual income before tax after applying the selected death assumption. */
+  survivorIncomeBeforeTax: number;
+  survivorIncomeMode: SurvivorIncomeMode | "not_applicable";
   /** Other continuing income (rental, survivor pension) credited against the need. */
   continuingIncome: number;
 
@@ -59,9 +62,57 @@ export interface CalculationResults {
   isJoint: boolean;
 }
 
+export type SurvivorIncomeMode = "unchanged" | "reduced" | "ceases";
+
 /** True when the household should be analyzed jointly (two spouses). */
 export function hasPartner(data: CalculatorData): boolean {
   return data.maritalStatus === "married" || data.maritalStatus === "common_law";
+}
+
+/** Resolve the survivor's annual gross income for one death scenario. */
+export function getSurvivorIncomeAssumption(
+  data: CalculatorData,
+  deceasedRole: "client" | "spouse",
+): { mode: SurvivorIncomeMode | "not_applicable"; annualIncome: number } {
+  if (!hasPartner(data)) {
+    return { mode: "not_applicable", annualIncome: 0 };
+  }
+
+  const clientSurvives = deceasedRole === "spouse";
+  const currentIncome = clientSurvives ? data.clientIncome : data.spouseIncome;
+  const mode = clientSurvives
+    ? data.clientIncomeAfterSpouseDeathMode
+    : data.spouseIncomeAfterClientDeathMode;
+  const reducedIncome = clientSurvives
+    ? data.clientIncomeAfterSpouseDeath
+    : data.spouseIncomeAfterClientDeath;
+
+  if (mode === "ceases") return { mode, annualIncome: 0 };
+  if (mode === "reduced") return { mode, annualIncome: reducedIncome };
+  return { mode, annualIncome: currentIncome };
+}
+
+export function describeSurvivorIncomeAssumption(
+  data: CalculatorData,
+  scenario: CoverageScenario,
+  formatCurrency: (value: number) => string,
+): string {
+  if (scenario.survivorIncomeMode === "not_applicable") return "";
+
+  const survivorName =
+    scenario.role === "client"
+      ? data.spouseName.trim() || "Spouse"
+      : data.clientName.trim() || "Client";
+  const amount = formatCurrency(scenario.survivorIncomeBeforeTax);
+  const deathPhrase = `after ${scenario.name}'s death`;
+
+  if (scenario.survivorIncomeMode === "ceases") {
+    return `${survivorName}'s annual income is assumed to cease ${deathPhrase}.`;
+  }
+  if (scenario.survivorIncomeMode === "reduced") {
+    return `${survivorName}'s annual income is assumed to reduce to ${amount} before tax ${deathPhrase}.`;
+  }
+  return `${survivorName}'s annual income is assumed to continue unchanged at ${amount} before tax ${deathPhrase}.`;
 }
 
 // Liquid assets available to settle immediate needs. Excludes registered /
@@ -84,7 +135,8 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     ? data.clientName || "Client"
     : data.spouseName || "Spouse";
   const income = isClient ? data.clientIncome : data.spouseIncome;
-  const survivorIncome = isClient ? data.spouseIncome : data.clientIncome;
+  const partnerIncome = isClient ? data.spouseIncome : data.clientIncome;
+  const survivorIncomeAssumption = getSurvivorIncomeAssumption(data, role);
   const lifeInForce = isClient ? data.clientLifeInsurance : data.spouseLifeInsurance;
   const disabilityTaxableInForceMonthly = isClient
     ? data.clientDisabilityTaxableMonthly
@@ -121,7 +173,7 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     data.incomeReplacementMethod === "lifestyle"
       ? 1 - Math.min(1, Math.max(0, survivorMarginalRate / 100))
       : 1;
-  const survivorCredit = (partnered ? survivorIncome : 0) * incomeToAfterTax;
+  const survivorCredit = survivorIncomeAssumption.annualIncome * incomeToAfterTax;
   const continuingCredit = data.otherIncome * incomeToAfterTax;
   const annualShortfall = Math.max(
     0,
@@ -172,7 +224,7 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
       ? Math.max(
           0,
           data.householdLifestyleAmount / 12 -
-            ((partnered ? survivorIncome : 0) * afterTax(partnerRate)) / 12 -
+            ((partnered ? partnerIncome : 0) * afterTax(partnerRate)) / 12 -
             (data.otherIncome * afterTax(ownRate)) / 12,
         )
       : (income / 12) * 0.66;
@@ -190,6 +242,8 @@ function computeScenario(data: CalculatorData, role: "client" | "spouse"): Cover
     name,
     income,
     survivorIncome: survivorCredit,
+    survivorIncomeBeforeTax: survivorIncomeAssumption.annualIncome,
+    survivorIncomeMode: survivorIncomeAssumption.mode,
     continuingIncome: continuingCredit,
     lifeNeed,
     lifeInForce,

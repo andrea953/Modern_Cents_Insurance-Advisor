@@ -3,12 +3,21 @@ import { Slider } from "@/components/ui/slider";
 import { CalculatorData } from "@/lib/schema";
 import { Section, Field } from "./Section";
 import { CurrencyInput } from "./CurrencyInput";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function IncomeForm() {
   const { control, watch } = useFormContext<CalculatorData>();
   const growth = watch("incomeGrowthRate");
   const maritalStatus = watch("maritalStatus");
   const partnered = maritalStatus === "married" || maritalStatus === "common_law";
+  const clientIncomeAfterSpouseDeathMode = watch("clientIncomeAfterSpouseDeathMode");
+  const spouseIncomeAfterClientDeathMode = watch("spouseIncomeAfterClientDeathMode");
   return (
     <Section
       id="income"
@@ -23,14 +32,75 @@ export function IncomeForm() {
         {partnered && (
           <Field
             label="Spouse annual employment income"
-            hint="Used in the joint analysis — the survivor's salary offsets the income to insure in each death scenario."
+            hint="Used in the joint analysis, with the survivor's post-death income assumption applied in each death scenario."
           >
             <CurrencyInput name="spouseIncome" />
           </Field>
         )}
+        {partnered && (
+          <div className="md:col-span-2 rounded-lg border border-border p-4 space-y-4">
+            <div>
+              <h4 className="text-sm font-semibold">Income after a partner's death</h4>
+              <p className="text-xs text-muted-foreground mt-1">
+                Choose how much of each survivor's annual employment income remains. Reduced
+                amounts are entered before tax.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <Field
+                label="If the spouse dies, the client's income will:"
+                hint="This assumption applies when calculating the client's life insurance need."
+              >
+                <Controller
+                  control={control}
+                  name="clientIncomeAfterSpouseDeathMode"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="unchanged">Continue unchanged</SelectItem>
+                        <SelectItem value="reduced">Reduce to a new amount</SelectItem>
+                        <SelectItem value="ceases">Cease</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+              {clientIncomeAfterSpouseDeathMode === "reduced" && (
+                <Field label="Client annual income after spouse's death (before tax)">
+                  <CurrencyInput name="clientIncomeAfterSpouseDeath" />
+                </Field>
+              )}
+              <Field
+                label="If the client dies, the spouse's income will:"
+                hint="This assumption applies when calculating the spouse's life insurance need."
+              >
+                <Controller
+                  control={control}
+                  name="spouseIncomeAfterClientDeathMode"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="unchanged">Continue unchanged</SelectItem>
+                        <SelectItem value="reduced">Reduce to a new amount</SelectItem>
+                        <SelectItem value="ceases">Cease</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </Field>
+              {spouseIncomeAfterClientDeathMode === "reduced" && (
+                <Field label="Spouse annual income after client's death (before tax)">
+                  <CurrencyInput name="spouseIncomeAfterClientDeath" />
+                </Field>
+              )}
+            </div>
+          </div>
+        )}
         <Field
           label="Other continuing income"
-          hint="Non-salary income that keeps coming after a death — joint rental, survivor pension. A surviving spouse's salary is handled automatically by the joint analysis."
+          hint="Non-salary income that continues after a death, such as joint rental income or a survivor pension. Employment income is handled by the assumptions above."
           className={partnered ? "md:col-span-2" : undefined}
         >
           <CurrencyInput name="otherIncome" />

@@ -37,7 +37,11 @@ export const calculatorSchema = z.object({
 
   // 3. Income
   clientIncome: z.coerce.number().min(0),
+  clientIncomeAfterSpouseDeathMode: z.enum(["unchanged", "reduced", "ceases"]).default("unchanged"),
+  clientIncomeAfterSpouseDeath: z.coerce.number().min(0),
   otherIncome: z.coerce.number().min(0),
+  spouseIncomeAfterClientDeathMode: z.enum(["unchanged", "reduced", "ceases"]).default("unchanged"),
+  spouseIncomeAfterClientDeath: z.coerce.number().min(0),
   incomeGrowthRate: z.coerce.number().min(0).max(15),
 
   // 4. Assets & Savings
@@ -196,7 +200,11 @@ export const defaultValues: CalculatorData = {
   children: [],
 
   clientIncome: 95000,
+  clientIncomeAfterSpouseDeathMode: "unchanged",
+  clientIncomeAfterSpouseDeath: 0,
   otherIncome: 0,
+  spouseIncomeAfterClientDeathMode: "unchanged",
+  spouseIncomeAfterClientDeath: 0,
   incomeGrowthRate: 3,
 
   cashSavings: 25000,
