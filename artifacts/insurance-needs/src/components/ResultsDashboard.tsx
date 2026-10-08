@@ -5,6 +5,7 @@ import { useCurrency } from "@/components/currency-provider";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
+import { LayeredInsuranceGuide } from "@/components/LayeredInsuranceGuide";
 import { Progress } from "@/components/ui/progress";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
@@ -201,7 +202,7 @@ export function ResultsDashboard() {
           <CardDescription>Side-by-side coverage comparison.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-64">
+          <div className="h-64 min-w-0 overflow-hidden">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={comparisonData} margin={{ top: 5, right: 16, left: 8, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={gridColor} />
@@ -282,6 +283,8 @@ export function ResultsDashboard() {
           </div>
         </div>
       ))}
+
+      <LayeredInsuranceGuide />
 
       <div className="text-xs text-muted-foreground italic pt-2">
         This analysis uses the capital needs methodology. Figures are illustrative and assume static

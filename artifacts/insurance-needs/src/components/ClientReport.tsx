@@ -2,6 +2,7 @@ import { useFormContext } from "react-hook-form";
 import { CalculatorData, coerceCalculatorData } from "@/lib/schema";
 import { calculateNeeds, CalculationResults, CoverageScenario, describeSurvivorIncomeAssumption } from "@/lib/calculations";
 import { useCurrency } from "@/components/currency-provider";
+import { LayeredInsuranceReport } from "@/components/LayeredInsuranceReport";
 import logoUrl from "@assets/Big_logo_1779807447253.png";
 
 function roundUp(n: number, step: number): number {
@@ -553,7 +554,7 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
                   </p>
                   {rec.termGuidance && (
                     <p className="text-[12px] text-neutral-600 leading-relaxed mt-3 border-t border-neutral-200 pt-2 break-words">
-                      <span className="font-semibold">Separate term-duration guidance: </span>
+                      <span className="font-semibold">Optional broader term discussion (not an extra amount added to the layered plan): </span>
                       {rec.termGuidance}
                     </p>
                   )}
@@ -571,6 +572,8 @@ export function ClientReport({ preview = false }: { preview?: boolean } = {}) {
           ))}
         </div>
       </section>
+
+      <LayeredInsuranceReport />
 
       {/* Next steps */}
       <section className="mt-8 report-break-avoid">

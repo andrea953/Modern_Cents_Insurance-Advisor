@@ -14,6 +14,18 @@ export const debtSchema = z.object({
   monthlyPayment: z.coerce.number().min(0),
 });
 
+export const INSURANCE_LAYER_TERMS = [10, 15, 20, 25, 30, 35, 40, 0] as const;
+export const insuranceLayerSchema = z.object({
+  id: z.string().min(1),
+  termYears: z.coerce.number().int().refine(
+    (value) => (INSURANCE_LAYER_TERMS as readonly number[]).includes(value),
+    "Choose a supported term or permanent coverage",
+  ),
+  amount: z.coerce.number().min(0),
+  purpose: z.string().max(300).default(""),
+});
+export type InsuranceLayer = z.infer<typeof insuranceLayerSchema>;
+
 export const calculatorSchema = z.object({
   // 1. Client Profile
   clientName: z.string(),
@@ -98,6 +110,14 @@ export const calculatorSchema = z.object({
   // Assumed marginal tax rate applied to taxable (employer-paid) disability
   // benefits when comparing against the after-tax income need.
   disabilityTaxRate: z.coerce.number().min(0).max(60),
+
+  // Layering is a separate implementation guide for the calculated life gap.
+  mortgageProtectionYears: z.coerce.number().int().min(1).max(40).default(20),
+  otherDebtProtectionYears: z.coerce.number().int().min(1).max(40).default(10),
+  clientLayeredPlanMode: z.enum(["suggested", "custom"]).default("suggested"),
+  spouseLayeredPlanMode: z.enum(["suggested", "custom"]).default("suggested"),
+  clientInsuranceLayers: z.array(insuranceLayerSchema).default([]),
+  spouseInsuranceLayers: z.array(insuranceLayerSchema).default([]),
 });
 
 export type CalculatorData = z.infer<typeof calculatorSchema>;
@@ -158,6 +178,8 @@ export function coerceCalculatorData(raw: unknown): CalculatorData {
   const arrayItemSchemas: Partial<Record<keyof CalculatorData, z.ZodTypeAny>> = {
     children: childSchema,
     otherDebts: debtSchema,
+    clientInsuranceLayers: insuranceLayerSchema,
+    spouseInsuranceLayers: insuranceLayerSchema,
   };
 
   const out: Record<string, unknown> = {};
@@ -243,4 +265,10 @@ export const defaultValues: CalculatorData = {
   investmentReturnRate: 5.5,
   criticalIllnessIncomeMultiple: 2,
   disabilityTaxRate: 30,
+  mortgageProtectionYears: 20,
+  otherDebtProtectionYears: 10,
+  clientLayeredPlanMode: "suggested",
+  spouseLayeredPlanMode: "suggested",
+  clientInsuranceLayers: [],
+  spouseInsuranceLayers: [],
 };
