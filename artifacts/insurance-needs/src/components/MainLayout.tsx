@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useForm, FormProvider, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { calculatorSchema, defaultValues, CalculatorData, coerceCalculatorData } from "@/lib/schema";
+import { defaultValues, CalculatorData, coerceCalculatorData } from "@/lib/schema";
+import { calculatorResolver } from "@/lib/calculator-resolver";
 import { useTheme } from "@/components/theme-provider";
 import { useToast } from "@/hooks/use-toast";
 import { Moon, Sun, Printer, ArrowLeft, Save, Check, AlertTriangle } from "lucide-react";
@@ -53,6 +53,8 @@ export function MainLayout({
   const [activeId, setActiveId] = useState<string>(NAV_SECTIONS[0]!.id);
   const [tab, setTab] = useState<string>("inputs");
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [savePending, setSavePending] = useState(false);
+  const saving = Boolean(isSaving || savePending);
 
   // The form's `clientName` field IS the client's name. The separate
   // top-level `name` column on the clients table is derived from it, so the
@@ -66,7 +68,7 @@ export function MainLayout({
         : initialName,
   };
   const methods = useForm<CalculatorData>({
-    resolver: zodResolver(calculatorSchema),
+    resolver: calculatorResolver,
     defaultValues: { ...defaultValues, ...seededInitial },
     mode: "onChange",
   });
@@ -92,10 +94,13 @@ export function MainLayout({
   }, [tab]);
 
   const handleSave = async () => {
+    if (saving) return;
+    setSavePending(true);
+    setSavedAt(null);
     // Validate to surface errors inline, but do NOT block the save.
     // Drafts with invalid fields should still persist so users never lose work.
-    const valid = await methods.trigger();
     try {
+      const valid = await methods.trigger();
       const coerced = coerceCalculatorData(methods.getValues());
       const displayName = coerced.clientName.trim() || "Untitled client";
       await onSave(displayName, coerced);
@@ -111,8 +116,15 @@ export function MainLayout({
             : "Some fields need attention before generating the final report.",
         });
       }
-    } catch {
-      // mutation error already surfaces a toast via ClientEditorPage onError
+    } catch (error) {
+      setSavedAt(null);
+      toast({
+        title: "Couldn't save",
+        description: error instanceof Error ? error.message : "Your changes are still here. Please try saving again.",
+        variant: "destructive",
+      });
+    } finally {
+      setSavePending(false);
     }
   };
 
@@ -175,9 +187,9 @@ export function MainLayout({
                   {errorCount} {errorCount === 1 ? "field needs attention" : "fields need attention"}
                 </span>
               )}
-              <Button size="sm" onClick={handleSave} disabled={isSaving} className="ml-1">
-                {savedAt ? <Check className="w-3.5 h-3.5 mr-1.5" /> : <Save className="w-3.5 h-3.5 mr-1.5" />}
-                {savedAt ? "Saved" : isSaving ? "Saving…" : "Save"}
+              <Button size="sm" onClick={handleSave} disabled={saving} className="ml-1">
+                {!saving && savedAt ? <Check className="w-3.5 h-3.5 mr-1.5" /> : <Save className="w-3.5 h-3.5 mr-1.5" />}
+                {saving ? "Saving…" : savedAt ? "Saved" : "Save"}
               </Button>
               {rightSlot}
             </div>

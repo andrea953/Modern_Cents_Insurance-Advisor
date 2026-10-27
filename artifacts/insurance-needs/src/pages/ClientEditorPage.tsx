@@ -9,7 +9,6 @@ import {
 import { MainLayout } from "@/components/MainLayout";
 import { coerceCalculatorData, type CalculatorData } from "@/lib/schema";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
 
 export function ClientEditorPage() {
   const params = useParams<{ id: string }>();
@@ -17,20 +16,12 @@ export function ClientEditorPage() {
   const id = params.id;
 
   const qc = useQueryClient();
-  const { toast } = useToast();
   const { data: client, isLoading, error } = useGetClient(id);
   const update = useUpdateClient({
     mutation: {
       onSuccess: () => {
         qc.invalidateQueries({ queryKey: getGetClientQueryKey(id) });
         qc.invalidateQueries({ queryKey: getListClientsQueryKey() });
-      },
-      onError: (e) => {
-        toast({
-          title: "Couldn't save",
-          description: e instanceof Error ? e.message : "Try again in a moment.",
-          variant: "destructive",
-        });
       },
     },
   });
@@ -70,14 +61,10 @@ export function ClientEditorPage() {
       initialData={initialData}
       onBack={() => setLocation("/clients")}
       onSave={async (name, data) => {
-        try {
-          await update.mutateAsync({
-            id: client.id,
-            data: { name, data: data as Record<string, unknown> },
-          });
-        } catch {
-          // surfaced via toast in onError
-        }
+        await update.mutateAsync({
+          id: client.id,
+          data: { name, data: data as Record<string, unknown> },
+        });
       }}
       isSaving={update.isPending}
     />

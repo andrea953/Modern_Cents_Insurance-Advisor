@@ -1,2 +1,3 @@
 - [Joint analysis methodology](joint-analysis-methodology.md) — insurance-needs runs two death scenarios for married/common-law; survivor income credited, shared obligations funded in both; single-client behavior unchanged.
 - [Term and layered guidance](term-duration-guidance.md) — separate broader duration from amount horizons; layered plans are editable, concurrent and explicitly count down from today.
+- [Draft save validation](draft-save-validation.md) — incomplete new analyses must remain saveable; verify validation adapters on invalid inputs, not just valid existing clients.

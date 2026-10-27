@@ -76,6 +76,8 @@ export function ClientsPage() {
     mutation: {
       onSuccess: (created) => {
         invalidateList();
+        setCreateOpen(false);
+        setNewName("");
         setLocation(`/clients/${created.id}`);
       },
       onError: (e) =>
@@ -103,14 +105,13 @@ export function ClientsPage() {
   const [confirmDelete, setConfirmDelete] = useState<ClientSummary | null>(null);
 
   const handleCreate = () => {
+    if (create.isPending) return;
     const name = newName.trim() || "New client";
     // Seed the in-form `clientName` from the entered name so the dashboard,
     // report, and Client Profile section all reflect it immediately
     // (instead of the sample default "Alex").
     const seeded = { ...defaultValues, clientName: name };
     create.mutate({ data: { name, data: seeded as Record<string, unknown> } });
-    setCreateOpen(false);
-    setNewName("");
   };
 
   return (
@@ -226,7 +227,7 @@ export function ClientsPage() {
         )}
       </main>
 
-      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+      <Dialog open={createOpen} onOpenChange={(open) => { if (!create.isPending) setCreateOpen(open); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="font-display">New client analysis</DialogTitle>
@@ -239,6 +240,7 @@ export function ClientsPage() {
             <Input
               id="new-client-name"
               value={newName}
+              disabled={create.isPending}
               onChange={(e) => setNewName(e.target.value)}
               placeholder="e.g. Alex Morgan"
               autoFocus
@@ -248,7 +250,7 @@ export function ClientsPage() {
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setCreateOpen(false)}>Cancel</Button>
+            <Button variant="ghost" disabled={create.isPending} onClick={() => setCreateOpen(false)}>Cancel</Button>
             <Button onClick={handleCreate} disabled={create.isPending}>
               {create.isPending ? "Creating…" : "Create"}
             </Button>
