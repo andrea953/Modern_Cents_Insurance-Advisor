@@ -81,7 +81,7 @@ export function GoalsForm() {
               label={`Average tax rate (${clientName || "Client"}) — ${(Number(clientMarginalTaxRate) || 0).toFixed(0)}%`}
               hint={
                 partnered
-                  ? `Applied to ${clientName || "the client"}'s income when they survive (i.e. if ${spouseName || "the spouse"} dies)`
+                  ? "Applied to the surviving client's income after the spouse's death."
                   : "Converts pre-tax continuing income to after-tax to match the lifestyle figure"
               }
             >
@@ -96,7 +96,7 @@ export function GoalsForm() {
             {partnered && (
               <Field
                 label={`Average tax rate (${spouseName || "Spouse"}) — ${(Number(spouseMarginalTaxRate) || 0).toFixed(0)}%`}
-                hint={`Applied to ${spouseName || "the spouse"}'s income when they survive (i.e. if ${clientName || "the client"} dies)`}
+                hint="Applied to the surviving spouse's income after the client's death."
               >
                 <Controller
                   control={control}
